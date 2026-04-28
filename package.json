@@ -1,0 +1,72 @@
+{
+  "name": "nis2-guardian",
+  "private": true,
+  "version": "1.1.0",
+  "description": "NIS2 Guardian local desktop runtime",
+  "homepage": "https://ainoesis.com/",
+  "author": {
+    "name": "AINOESIS",
+    "email": "support@ainoesis.com"
+  },
+  "main": "electron/main.mjs",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "desktop": "electron .",
+    "build:linux-app": "npm run build && electron-builder --linux AppImage deb",
+    "postinstall": "node scripts/install-runtime-deps.mjs",
+    "check-runtime": "node scripts/install-runtime-deps.mjs --check-only",
+    "setup-runtime": "node scripts/install-runtime-deps.mjs",
+    "update-runtime-tools": "node scripts/install-runtime-deps.mjs --update",
+    "install-service": "node scripts/install-autostart.mjs install",
+    "remove-service": "node scripts/install-autostart.mjs remove",
+    "build": "tsc -b && vite build",
+    "lint": "eslint .",
+    "preview": "vite preview",
+    "runtime": "node runtime/server.mjs"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.9.0",
+    "@types/react": "^18.3.3",
+    "@types/react-dom": "^18.3.0",
+    "@vitejs/plugin-react": "^4.3.1",
+    "electron": "^36.3.2",
+    "electron-builder": "^26.0.12",
+    "eslint": "^9.9.0",
+    "eslint-plugin-react-hooks": "^5.1.0-rc.0",
+    "eslint-plugin-react-refresh": "^0.4.9",
+    "globals": "^15.9.0",
+    "typescript": "^5.5.3",
+    "typescript-eslint": "^8.0.1",
+    "vite": "^5.4.1"
+  },
+  "build": {
+    "appId": "com.ainoesis.nis2guardian",
+    "productName": "NIS2 Guardian",
+    "files": [
+      "dist-build/**/*",
+      "electron/**/*",
+      "runtime/**/*",
+      "scripts/**/*",
+      "public/**/*",
+      "package.json"
+    ],
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Network",
+      "icon": "build/icons"
+    },
+    "deb": {
+      "maintainer": "AINOESIS <support@ainoesis.com>",
+      "synopsis": "NIS2 Guardian local security validation runtime",
+      "description": "Desktop-packaged local runtime and console for scheduled security validation."
+    }
+  }
+}
