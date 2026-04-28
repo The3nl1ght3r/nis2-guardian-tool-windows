@@ -18,6 +18,9 @@ release
 
 # Local runtime state
 runtime-data
+!runtime-data/
+!runtime-data/state.json
+!runtime-data/version.json
 .local
 
 # Editor files

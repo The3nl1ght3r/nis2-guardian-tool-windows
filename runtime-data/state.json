@@ -1,0 +1,1393 @@
+{
+  "targets": [
+    {
+      "id": 1,
+      "name": "Public Perimeter",
+      "scope": "10.24.0.0/24",
+      "ports": "",
+      "profile": "Balanced",
+      "schedule": "Monthly",
+      "lastRun": "2026-04-15 03:08",
+      "risk": 71,
+      "findings": 14
+    },
+    {
+      "id": 2,
+      "name": "Payment APIs",
+      "scope": "172.16.44.18, 172.16.44.19",
+      "ports": "443, 8443",
+      "profile": "Deep",
+      "schedule": "Monthly",
+      "lastRun": "2026-04-10 01:42",
+      "risk": 58,
+      "findings": 9
+    },
+    {
+      "id": 3,
+      "name": "Branch West",
+      "scope": "192.168.40.0/24",
+      "ports": "",
+      "profile": "Quick",
+      "schedule": "On-demand",
+      "lastRun": "2026-04-14 05:11",
+      "risk": 84,
+      "findings": 5
+    },
+    {
+      "id": 1776685238762,
+      "name": "KEMKE",
+      "scope": "57.153.106.27",
+      "ports": "",
+      "profile": "Quick",
+      "schedule": "Monthly",
+      "lastRun": "2026-04-24 08:02",
+      "risk": 34,
+      "findings": 6,
+      "isCustom": true
+    },
+    {
+      "id": 1776683722105,
+      "name": "Test",
+      "scope": "127.0.0.1",
+      "ports": "8080",
+      "profile": "Deep",
+      "schedule": "Monthly",
+      "lastRun": "2026-04-23 08:52",
+      "risk": 1,
+      "findings": 0,
+      "isCustom": true
+    },
+    {
+      "id": 1776412533686,
+      "name": "τεστ",
+      "scope": "127.0.0.1",
+      "ports": "8080",
+      "profile": "Balanced",
+      "schedule": "Monthly",
+      "lastRun": "2026-04-17 08:28",
+      "risk": 62,
+      "findings": 13,
+      "isCustom": true
+    }
+  ],
+  "runs": [
+    {
+      "id": 301,
+      "target": "Public Perimeter",
+      "profile": "Balanced",
+      "startedAt": "2026-04-15 03:08",
+      "duration": "18m",
+      "status": "Completed",
+      "score": 71,
+      "newCount": 3,
+      "fixedCount": 8,
+      "reopenedCount": 1,
+      "findings": [
+        {
+          "id": 901,
+          "title": "Remote management surface exposed",
+          "asset": "10.24.0.12",
+          "port": "8443/tcp",
+          "severity": "Critical",
+          "status": "New",
+          "firstSeen": "2026-03-18",
+          "lastSeen": "2026-04-15",
+          "summary": "Administrative access remains reachable from the scoped perimeter.",
+          "remediation": "Restrict management access through segmentation and source allowlists."
+        },
+        {
+          "id": 902,
+          "title": "TLS configuration drift",
+          "asset": "172.16.44.19",
+          "port": "443/tcp",
+          "severity": "High",
+          "status": "Open",
+          "firstSeen": "2026-02-20",
+          "lastSeen": "2026-04-10",
+          "summary": "A previously remediated service returned with weaker cryptographic configuration.",
+          "remediation": "Reapply hardened cipher policy and add deployment validation before release."
+        },
+        {
+          "id": 903,
+          "title": "Legacy service fingerprint detected",
+          "asset": "192.168.40.44",
+          "port": "8080/tcp",
+          "severity": "Medium",
+          "status": "Fixed",
+          "firstSeen": "2026-01-12",
+          "lastSeen": "2026-03-29",
+          "summary": "Outdated service version was present before the April maintenance cycle.",
+          "remediation": "Keep retirement evidence attached for audit review."
+        },
+        {
+          "id": 904,
+          "title": "Unnecessary public-facing endpoint",
+          "asset": "10.24.0.88",
+          "port": "9443/tcp",
+          "severity": "High",
+          "status": "New",
+          "firstSeen": "2026-04-15",
+          "lastSeen": "2026-04-15",
+          "summary": "A new endpoint appeared outside the approved baseline after infrastructure changes.",
+          "remediation": "Review the change request and remove the endpoint or place it behind approved controls."
+        }
+      ]
+    },
+    {
+      "id": 302,
+      "target": "Payment APIs",
+      "profile": "Deep",
+      "startedAt": "2026-04-10 01:42",
+      "duration": "31m",
+      "status": "Completed",
+      "score": 58,
+      "newCount": 4,
+      "fixedCount": 2,
+      "reopenedCount": 0,
+      "findings": [
+        {
+          "id": 901,
+          "title": "Remote management surface exposed",
+          "asset": "10.24.0.12",
+          "port": "8443/tcp",
+          "severity": "Critical",
+          "status": "New",
+          "firstSeen": "2026-03-18",
+          "lastSeen": "2026-04-15",
+          "summary": "Administrative access remains reachable from the scoped perimeter.",
+          "remediation": "Restrict management access through segmentation and source allowlists."
+        },
+        {
+          "id": 902,
+          "title": "TLS configuration drift",
+          "asset": "172.16.44.19",
+          "port": "443/tcp",
+          "severity": "High",
+          "status": "Open",
+          "firstSeen": "2026-02-20",
+          "lastSeen": "2026-04-10",
+          "summary": "A previously remediated service returned with weaker cryptographic configuration.",
+          "remediation": "Reapply hardened cipher policy and add deployment validation before release."
+        },
+        {
+          "id": 903,
+          "title": "Legacy service fingerprint detected",
+          "asset": "192.168.40.44",
+          "port": "8080/tcp",
+          "severity": "Medium",
+          "status": "Fixed",
+          "firstSeen": "2026-01-12",
+          "lastSeen": "2026-03-29",
+          "summary": "Outdated service version was present before the April maintenance cycle.",
+          "remediation": "Keep retirement evidence attached for audit review."
+        },
+        {
+          "id": 904,
+          "title": "Unnecessary public-facing endpoint",
+          "asset": "10.24.0.88",
+          "port": "9443/tcp",
+          "severity": "High",
+          "status": "New",
+          "firstSeen": "2026-04-15",
+          "lastSeen": "2026-04-15",
+          "summary": "A new endpoint appeared outside the approved baseline after infrastructure changes.",
+          "remediation": "Review the change request and remove the endpoint or place it behind approved controls."
+        }
+      ]
+    },
+    {
+      "id": 303,
+      "target": "Branch West",
+      "profile": "Quick",
+      "startedAt": "2026-04-16 06:00",
+      "duration": "Pending",
+      "status": "Failed",
+      "score": 84,
+      "newCount": 1,
+      "fixedCount": 5,
+      "reopenedCount": 0,
+      "findings": [],
+      "finishedAt": "2026-04-24T08:26:56.836Z",
+      "error": "Runtime restarted before this scan finished."
+    },
+    {
+      "id": 304,
+      "target": "DMZ Extensions",
+      "profile": "Balanced",
+      "startedAt": "2026-04-16 10:12",
+      "duration": "12m",
+      "status": "Failed",
+      "score": 76,
+      "newCount": 0,
+      "fixedCount": 3,
+      "reopenedCount": 0,
+      "findings": [],
+      "finishedAt": "2026-04-24T08:26:56.836Z",
+      "error": "Runtime restarted before this scan finished."
+    }
+  ],
+  "schedules": [],
+  "threatIntel": {
+    "watchlist": [],
+    "items": [
+      {
+        "id": "kev:CVE-2025-29635",
+        "cveId": "CVE-2025-29635",
+        "title": "D-Link DIR-823X Command Injection Vulnerability",
+        "vendor": "D-Link",
+        "product": "DIR-823X",
+        "source": "CISA KEV",
+        "sources": [
+          "CISA KEV"
+        ],
+        "severity": "High",
+        "knownExploited": true,
+        "summary": "D-Link DIR-823X contains a command injection vulnerability that allows an authorized attacker to execute arbitrary commands on remote devices by sending a POST request to /goform/set_prohibiting via the corresponding function. The impacted product could be end-of-life (EoL) and/or end-of-service (EoS). Users should discontinue product utilization.",
+        "publishedAt": "2026-04-24",
+        "addedAt": "2026-04-24",
+        "ransomwareUse": "Unknown",
+        "remediation": "Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable.",
+        "link": "https://supportannouncement.us.dlink.com/security/publication.aspx?name=SAP10469 ; https://nvd.nist.gov/vuln/detail/CVE-2025-29635",
+        "tags": [
+          "Known exploited",
+          "D-Link",
+          "DIR-823X"
+        ],
+        "matchedWatchlist": [],
+        "epss": 0.58939,
+        "epssPercentile": 0.98234,
+        "epssDate": "2026-04-27"
+      },
+      {
+        "id": "kev:CVE-2024-7399",
+        "cveId": "CVE-2024-7399",
+        "title": "Samsung MagicINFO 9 Server Path Traversal Vulnerability",
+        "vendor": "Samsung",
+        "product": "MagicINFO 9 Server",
+        "source": "CISA KEV",
+        "sources": [
+          "CISA KEV"
+        ],
+        "severity": "High",
+        "knownExploited": true,
+        "summary": "Samsung MagicINFO 9 Server contains a path traversal vulnerability that could allow an attacker to write arbitrary files as system authority.",
+        "publishedAt": "2026-04-24",
+        "addedAt": "2026-04-24",
+        "ransomwareUse": "Unknown",
+        "remediation": "Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable.",
+        "link": "https://security.samsungtv.com/securityUpdates ; https://nvd.nist.gov/vuln/detail/CVE-2024-7399",
+        "tags": [
+          "Known exploited",
+          "Samsung",
+          "MagicINFO 9 Server"
+        ],
+        "matchedWatchlist": [],
+        "epss": 0.82263,
+        "epssPercentile": 0.99228,
+        "epssDate": "2026-04-27"
+      },
+      {
+        "id": "kev:CVE-2024-57728",
+        "cveId": "CVE-2024-57728",
+        "title": "SimpleHelp Path Traversal Vulnerability",
+        "vendor": "SimpleHelp ",
+        "product": "SimpleHelp",
+        "source": "CISA KEV",
+        "sources": [
+          "CISA KEV"
+        ],
+        "severity": "High",
+        "knownExploited": true,
+        "summary": "SimpleHelp contains a path traversal vulnerability that allows admin users to upload arbitrary files anywhere on the file system by uploading a crafted zip file (i.e. zip slip). This can be exploited to execute arbitrary code on the host in the context of the SimpleHelp server user.",
+        "publishedAt": "2026-04-24",
+        "addedAt": "2026-04-24",
+        "ransomwareUse": "Unknown",
+        "remediation": "Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable.",
+        "link": "https://simple-help.com/kb---security-vulnerabilities-01-2025#security-vulnerabilities-in-simplehelp-5-5-7-and-earlier ; https://nvd.nist.gov/vuln/detail/CVE-2024-57728",
+        "tags": [
+          "Known exploited",
+          "SimpleHelp ",
+          "SimpleHelp"
+        ],
+        "matchedWatchlist": [],
+        "epss": 0.50587,
+        "epssPercentile": 0.97859,
+        "epssDate": "2026-04-27"
+      },
+      {
+        "id": "kev:CVE-2024-57726",
+        "cveId": "CVE-2024-57726",
+        "title": "SimpleHelp Missing Authorization Vulnerability",
+        "vendor": "SimpleHelp ",
+        "product": "SimpleHelp",
+        "source": "CISA KEV",
+        "sources": [
+          "CISA KEV"
+        ],
+        "severity": "High",
+        "knownExploited": true,
+        "summary": "SimpleHelp contains a missing authorization vulnerability that could allow low-privileged technicians to create API keys with excessive permissions. These API keys can be used to escalate privileges to the server admin role.",
+        "publishedAt": "2026-04-24",
+        "addedAt": "2026-04-24",
+        "ransomwareUse": "Unknown",
+        "remediation": "Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable.",
+        "link": "https://simple-help.com/kb---security-vulnerabilities-01-2025#security-vulnerabilities-in-simplehelp-5-5-7-and-earlier ; https://nvd.nist.gov/vuln/detail/CVE-2024-57726",
+        "tags": [
+          "Known exploited",
+          "SimpleHelp ",
+          "SimpleHelp"
+        ],
+        "matchedWatchlist": [],
+        "epss": 0.49097,
+        "epssPercentile": 0.97786,
+        "epssDate": "2026-04-27"
+      },
+      {
+        "id": "kev:CVE-2026-39987",
+        "cveId": "CVE-2026-39987",
+        "title": "Marimo Remote Code Execution Vulnerability",
+        "vendor": "Marimo",
+        "product": "Marimo",
+        "source": "CISA KEV",
+        "sources": [
+          "CISA KEV"
+        ],
+        "severity": "High",
+        "knownExploited": true,
+        "summary": "Marimo contains an pre-authorization remote code execution vulnerability, allowing an unauthenticated attacked to shell access and execute arbitrary system commands.",
+        "publishedAt": "2026-04-23",
+        "addedAt": "2026-04-23",
+        "ransomwareUse": "Unknown",
+        "remediation": "Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable.",
+        "link": "https://github.com/marimo-team/marimo/security/advisories/GHSA-2679-6mx9-h9xc ; https://nvd.nist.gov/vuln/detail/CVE-2026-39987",
+        "tags": [
+          "Known exploited",
+          "Marimo",
+          "Marimo"
+        ],
+        "matchedWatchlist": [],
+        "epss": 0.55209,
+        "epssPercentile": 0.9807,
+        "epssDate": "2026-04-27"
+      },
+      {
+        "id": "kev:CVE-2026-33825",
+        "cveId": "CVE-2026-33825",
+        "title": "Microsoft Defender Insufficient Granularity of Access Control Vulnerability",
+        "vendor": "Microsoft",
+        "product": "Defender",
+        "source": "CISA KEV",
+        "sources": [
+          "CISA KEV"
+        ],
+        "severity": "High",
+        "knownExploited": true,
+        "summary": "Microsoft Defender contains an insufficient granularity of access control vulnerability that could allow an authorized attacker to escalate privileges locally.",
+        "publishedAt": "2026-04-22",
+        "addedAt": "2026-04-22",
+        "ransomwareUse": "Unknown",
+        "remediation": "Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable.",
+        "link": "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-33825 ; https://nvd.nist.gov/vuln/detail/CVE-2026-33825",
+        "tags": [
+          "Known exploited",
+          "Microsoft",
+          "Defender"
+        ],
+        "matchedWatchlist": [],
+        "epss": 0.03299,
+        "epssPercentile": 0.87264,
+        "epssDate": "2026-04-27"
+      },
+      {
+        "id": "kev:CVE-2026-20122",
+        "cveId": "CVE-2026-20122",
+        "title": "Cisco Catalyst SD-WAN Manager Incorrect Use of Privileged APIs Vulnerability",
+        "vendor": "Cisco",
+        "product": "Catalyst SD-WAN Manger",
+        "source": "CISA KEV",
+        "sources": [
+          "CISA KEV"
+        ],
+        "severity": "High",
+        "knownExploited": true,
+        "summary": "Cisco Catalyst SD-WAN Manager contains an incorrect use of privileged APIs vulnerability due to improper file handling on the API interface of an affected system. An attacker could exploit this vulnerability by uploading a malicious file on the local file system. A successful exploit could allow the attacker to overwrite arbitrary files on the affected system and gain vmanage user privileges.",
+        "publishedAt": "2026-04-20",
+        "addedAt": "2026-04-20",
+        "ransomwareUse": "Unknown",
+        "remediation": "Please adhere to CISA’s guidelines to assess exposure and mitigate risks associated with Cisco SD-WAN devices as outlines in CISA’s Emergency Directive 26-03 (URL listed below in Notes) and CISA’s “Hunt & Hardening Guidance for Cisco SD-WAN Devices (URL listed below in Notes). Adhere to the applicable BOD 22-01 guidance for cloud services or discontinue use of the product if mitigations are not available.",
+        "link": "CISA Mitigation Instructions: https://www.cisa.gov/news-events/directives/ed-26-03-mitigate-vulnerabilities-cisco-sd-wan-systems ; https://www.cisa.gov/news-events/directives/supplemental-direction-ed-26-03-hunt-and-hardening-guidance-cisco-sd-wan-systems ; https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-sdwan-authbp-qwCX8D4v ; https://nvd.nist.gov/vuln/detail/CVE-2026-20122",
+        "tags": [
+          "Known exploited",
+          "Cisco",
+          "Catalyst SD-WAN Manger"
+        ],
+        "matchedWatchlist": [],
+        "epss": 0.00966,
+        "epssPercentile": 0.76635,
+        "epssDate": "2026-04-27"
+      },
+      {
+        "id": "kev:CVE-2026-20133",
+        "cveId": "CVE-2026-20133",
+        "title": "Cisco Catalyst SD-WAN Manager Exposure of Sensitive Information to an Unauthorized Actor Vulnerability",
+        "vendor": "Cisco",
+        "product": "Catalyst SD-WAN Manager",
+        "source": "CISA KEV",
+        "sources": [
+          "CISA KEV"
+        ],
+        "severity": "High",
+        "knownExploited": true,
+        "summary": "Cisco Catalyst SD-WAN Manager contains an exposure of sensitive information to an unauthorized actor vulnerability that could allow remote attackers to view sensitive information on affected systems.",
+        "publishedAt": "2026-04-20",
+        "addedAt": "2026-04-20",
+        "ransomwareUse": "Unknown",
+        "remediation": "Please adhere to CISA’s guidelines to assess exposure and mitigate risks associated with Cisco SD-WAN devices as outlines in CISA’s Emergency Directive 26-03 (URL listed below in Notes) and CISA’s “Hunt & Hardening Guidance for Cisco SD-WAN Devices (URL listed below in Notes). Adhere to the applicable BOD 22-01 guidance for cloud services or discontinue use of the product if mitigations are not available.",
+        "link": "CISA Mitigation Instructions: https://www.cisa.gov/news-events/directives/ed-26-03-mitigate-vulnerabilities-cisco-sd-wan-systems ; https://www.cisa.gov/news-events/directives/supplemental-direction-ed-26-03-hunt-and-hardening-guidance-cisco-sd-wan-systems ; https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-sdwan-authbp-qwCX8D4v ; https://nvd.nist.gov/vuln/detail/CVE-2026-20133",
+        "tags": [
+          "Known exploited",
+          "Cisco",
+          "Catalyst SD-WAN Manager"
+        ],
+        "matchedWatchlist": [],
+        "epss": 0.01195,
+        "epssPercentile": 0.78929,
+        "epssDate": "2026-04-27"
+      },
+      {
+        "id": "kev:CVE-2025-2749",
+        "cveId": "CVE-2025-2749",
+        "title": "Kentico Xperience Path Traversal Vulnerability",
+        "vendor": "Kentico",
+        "product": "Kentico Xperience",
+        "source": "CISA KEV",
+        "sources": [
+          "CISA KEV"
+        ],
+        "severity": "High",
+        "knownExploited": true,
+        "summary": "Kentico Xperience contains a path traversal vulnerability that could allow an authenticated user's Staging Sync Server to upload arbitrary data to path relative locations.",
+        "publishedAt": "2026-04-20",
+        "addedAt": "2026-04-20",
+        "ransomwareUse": "Unknown",
+        "remediation": "Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable.",
+        "link": "https://devnet.kentico.com/download/hotfixes ; https://nvd.nist.gov/vuln/detail/CVE-2025-2749",
+        "tags": [
+          "Known exploited",
+          "Kentico",
+          "Kentico Xperience"
+        ],
+        "matchedWatchlist": [],
+        "epss": 0.05051,
+        "epssPercentile": 0.89796,
+        "epssDate": "2026-04-27"
+      },
+      {
+        "id": "kev:CVE-2023-27351",
+        "cveId": "CVE-2023-27351",
+        "title": "PaperCut NG/MF Improper Authentication Vulnerability",
+        "vendor": "PaperCut",
+        "product": "NG/MF",
+        "source": "CISA KEV",
+        "sources": [
+          "CISA KEV"
+        ],
+        "severity": "High",
+        "knownExploited": true,
+        "summary": "PaperCut NG/MF contains an improper authentication vulnerability that could allow remote attackers to bypass authentication on affected installations via the SecurityRequestFilter class.",
+        "publishedAt": "2026-04-20",
+        "addedAt": "2026-04-20",
+        "ransomwareUse": "Known",
+        "remediation": "Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable.",
+        "link": "https://www.papercut.com/kb/Main/PO-1216-and-PO-1219 ; https://nvd.nist.gov/vuln/detail/CVE-2023-27351",
+        "tags": [
+          "Known exploited",
+          "PaperCut",
+          "NG/MF"
+        ],
+        "matchedWatchlist": [],
+        "epss": 0.86104,
+        "epssPercentile": 0.99401,
+        "epssDate": "2026-04-27"
+      },
+      {
+        "id": "kev:CVE-2025-48700",
+        "cveId": "CVE-2025-48700",
+        "title": "Synacor Zimbra Collaboration Suite (ZCS) Cross-site Scripting Vulnerability",
+        "vendor": "Synacor",
+        "product": "Zimbra Collaboration Suite (ZCS)",
+        "source": "CISA KEV",
+        "sources": [
+          "CISA KEV"
+        ],
+        "severity": "High",
+        "knownExploited": true,
+        "summary": "Synacor Zimbra Collaboration Suite (ZCS) contains a cross-site scripting vulnerability that could allow attackers to execute arbitrary JavaScript within the user's session, potentially leading to unauthorized access to sensitive information.",
+        "publishedAt": "2026-04-20",
+        "addedAt": "2026-04-20",
+        "ransomwareUse": "Unknown",
+        "remediation": "Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable.",
+        "link": "https://wiki.zimbra.com/wiki/Zimbra_Security_Advisories ; https://nvd.nist.gov/vuln/detail/CVE-2025-48700",
+        "tags": [
+          "Known exploited",
+          "Synacor",
+          "Zimbra Collaboration Suite (ZCS)"
+        ],
+        "matchedWatchlist": [],
+        "epss": 0.18757,
+        "epssPercentile": 0.95309,
+        "epssDate": "2026-04-27"
+      },
+      {
+        "id": "kev:CVE-2026-20128",
+        "cveId": "CVE-2026-20128",
+        "title": "Cisco Catalyst SD-WAN Manager Storing Passwords in a Recoverable Format Vulnerability",
+        "vendor": "Cisco",
+        "product": "Catalyst SD-WAN Manager",
+        "source": "CISA KEV",
+        "sources": [
+          "CISA KEV"
+        ],
+        "severity": "High",
+        "knownExploited": true,
+        "summary": "Cisco Catalyst SD-WAN Manager contains a storing passwords in a recoverable format vulnerability that allows an authenticated, local attacker to gain DCA user privileges by accessing a credential file for the DCA user on the filesystem as a low-privileged user.",
+        "publishedAt": "2026-04-20",
+        "addedAt": "2026-04-20",
+        "ransomwareUse": "Unknown",
+        "remediation": "Please adhere to CISA’s guidelines to assess exposure and mitigate risks associated with Cisco SD-WAN devices as outlines in CISA’s Emergency Directive 26-03 (URL listed below in Notes) and CISA’s “Hunt & Hardening Guidance for Cisco SD-WAN Devices (URL listed below in Notes). Adhere to the applicable BOD 22-01 guidance for cloud services or discontinue use of the product if mitigations are not available.",
+        "link": "CISA Mitigation Instructions: https://www.cisa.gov/news-events/directives/ed-26-03-mitigate-vulnerabilities-cisco-sd-wan-systems ; https://www.cisa.gov/news-events/directives/supplemental-direction-ed-26-03-hunt-and-hardening-guidance-cisco-sd-wan-systems ; https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-sdwan-authbp-qwCX8D4v ; https://nvd.nist.gov/vuln/detail/CVE-2026-20128",
+        "tags": [
+          "Known exploited",
+          "Cisco",
+          "Catalyst SD-WAN Manager"
+        ],
+        "matchedWatchlist": [],
+        "epss": 0.00045,
+        "epssPercentile": 0.13878,
+        "epssDate": "2026-04-27"
+      },
+      {
+        "id": "kev:CVE-2025-32975",
+        "cveId": "CVE-2025-32975",
+        "title": "Quest KACE Systems Management Appliance (SMA) Improper Authentication Vulnerability",
+        "vendor": "Quest",
+        "product": "KACE Systems Management Appliance (SMA)",
+        "source": "CISA KEV",
+        "sources": [
+          "CISA KEV"
+        ],
+        "severity": "High",
+        "knownExploited": true,
+        "summary": "Quest KACE Systems Management Appliance (SMA) contains an improper authentication vulnerability that could allow attackers to impersonate legitimate users without valid credentials.",
+        "publishedAt": "2026-04-20",
+        "addedAt": "2026-04-20",
+        "ransomwareUse": "Unknown",
+        "remediation": "Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable.",
+        "link": "https://support.quest.com/kb/4379499/quest-response-to-kace-sma-vulnerabilities-cve-2025-32975-cve-2025-32976-cve-2025-32977-cve-2025-32978 ; https://nvd.nist.gov/vuln/detail/CVE-2025-32975",
+        "tags": [
+          "Known exploited",
+          "Quest",
+          "KACE Systems Management Appliance (SMA)"
+        ],
+        "matchedWatchlist": [],
+        "epss": 0.46502,
+        "epssPercentile": 0.97668,
+        "epssDate": "2026-04-27"
+      },
+      {
+        "id": "kev:CVE-2024-27199",
+        "cveId": "CVE-2024-27199",
+        "title": "JetBrains TeamCity Relative Path Traversal Vulnerability",
+        "vendor": "JetBrains",
+        "product": "TeamCity",
+        "source": "CISA KEV",
+        "sources": [
+          "CISA KEV"
+        ],
+        "severity": "High",
+        "knownExploited": true,
+        "summary": "JetBrains TeamCity contains a relative path traversal vulnerability that could allow limited admin actions to be performed.",
+        "publishedAt": "2026-04-20",
+        "addedAt": "2026-04-20",
+        "ransomwareUse": "Known",
+        "remediation": "Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable.",
+        "link": "https://www.jetbrains.com/privacy-security/issues-fixed/ ; https://blog.jetbrains.com/teamcity/2024/03/additional-critical-security-issues-affecting-teamcity-on-premises-cve-2024-27198-and-cve-2024-27199-update-to-2023-11-4-now/ ; https://nvd.nist.gov/vuln/detail/CVE-2024-27199",
+        "tags": [
+          "Known exploited",
+          "JetBrains",
+          "TeamCity"
+        ],
+        "matchedWatchlist": [],
+        "epss": 0.90541,
+        "epssPercentile": 0.99616,
+        "epssDate": "2026-04-27"
+      },
+      {
+        "id": "kev:CVE-2026-34197",
+        "cveId": "CVE-2026-34197",
+        "title": "Apache ActiveMQ Improper Input Validation Vulnerability",
+        "vendor": "Apache",
+        "product": "ActiveMQ",
+        "source": "CISA KEV",
+        "sources": [
+          "CISA KEV"
+        ],
+        "severity": "High",
+        "knownExploited": true,
+        "summary": "Apache ActiveMQ contains an improper input validation vulnerability that allows for code injection.",
+        "publishedAt": "2026-04-16",
+        "addedAt": "2026-04-16",
+        "ransomwareUse": "Unknown",
+        "remediation": "Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable.",
+        "link": "https://activemq.apache.org/security-advisories.data/CVE-2026-34197-announcement.txt ; https://nvd.nist.gov/vuln/detail/CVE-2026-34197",
+        "tags": [
+          "Known exploited",
+          "Apache",
+          "ActiveMQ"
+        ],
+        "matchedWatchlist": [],
+        "epss": 0.65069,
+        "epssPercentile": 0.98488,
+        "epssDate": "2026-04-27"
+      },
+      {
+        "id": "kev:CVE-2009-0238",
+        "cveId": "CVE-2009-0238",
+        "title": "Microsoft Office Remote Code Execution",
+        "vendor": "Microsoft",
+        "product": "Office",
+        "source": "CISA KEV",
+        "sources": [
+          "CISA KEV"
+        ],
+        "severity": "High",
+        "knownExploited": true,
+        "summary": "Microsoft Office Excel contains a remote code execution vulnerability that could allow an attacker to take complete control of an affected system if a user opens a specially crafted Excel file that includes a malformed object.",
+        "publishedAt": "2026-04-14",
+        "addedAt": "2026-04-14",
+        "ransomwareUse": "Unknown",
+        "remediation": "Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable.",
+        "link": "https://learn.microsoft.com/en-us/security-updates/securitybulletins/2009/ms09-009 ; https://nvd.nist.gov/vuln/detail/CVE-2009-0238",
+        "tags": [
+          "Known exploited",
+          "Microsoft",
+          "Office"
+        ],
+        "matchedWatchlist": [],
+        "epss": 0.74913,
+        "epssPercentile": 0.98879,
+        "epssDate": "2026-04-27"
+      },
+      {
+        "id": "kev:CVE-2026-32201",
+        "cveId": "CVE-2026-32201",
+        "title": "Microsoft SharePoint Server Improper Input Validation Vulnerability",
+        "vendor": "Microsoft",
+        "product": "SharePoint Server",
+        "source": "CISA KEV",
+        "sources": [
+          "CISA KEV"
+        ],
+        "severity": "High",
+        "knownExploited": true,
+        "summary": "Microsoft SharePoint Server contains an improper input validation vulnerability that allows an unauthorized attacker to perform spoofing over a network.",
+        "publishedAt": "2026-04-14",
+        "addedAt": "2026-04-14",
+        "ransomwareUse": "Unknown",
+        "remediation": "Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable.",
+        "link": "https://msrc.microsoft.com/update-guide/en-US/vulnerability/CVE-2026-32201 ; https://nvd.nist.gov/vuln/detail/CVE-2026-32201",
+        "tags": [
+          "Known exploited",
+          "Microsoft",
+          "SharePoint Server"
+        ],
+        "matchedWatchlist": [],
+        "epss": 0.07937,
+        "epssPercentile": 0.9206,
+        "epssDate": "2026-04-27"
+      },
+      {
+        "id": "kev:CVE-2012-1854",
+        "cveId": "CVE-2012-1854",
+        "title": "Microsoft Visual Basic for Applications Insecure Library Loading Vulnerability",
+        "vendor": "Microsoft",
+        "product": "Visual Basic for Applications (VBA)",
+        "source": "CISA KEV",
+        "sources": [
+          "CISA KEV"
+        ],
+        "severity": "High",
+        "knownExploited": true,
+        "summary": "Microsoft Visual Basic for Applications (VBA) contains an insecure library loading vulnerability that could allow for remote code execution.",
+        "publishedAt": "2026-04-13",
+        "addedAt": "2026-04-13",
+        "ransomwareUse": "Unknown",
+        "remediation": "Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable.",
+        "link": "https://learn.microsoft.com/en-us/security-updates/securitybulletins/2012/ms12-046 ; https://nvd.nist.gov/vuln/detail/CVE-2012-1854",
+        "tags": [
+          "Known exploited",
+          "Microsoft",
+          "Visual Basic for Applications (VBA)"
+        ],
+        "matchedWatchlist": [],
+        "epss": 0.04273,
+        "epssPercentile": 0.8887,
+        "epssDate": "2026-04-27"
+      },
+      {
+        "id": "kev:CVE-2025-60710",
+        "cveId": "CVE-2025-60710",
+        "title": "Microsoft Windows Link Following Vulnerability",
+        "vendor": "Microsoft",
+        "product": "Windows",
+        "source": "CISA KEV",
+        "sources": [
+          "CISA KEV"
+        ],
+        "severity": "High",
+        "knownExploited": true,
+        "summary": "Microsoft Windows contains a link following vulnerability that allows for privilege escalation",
+        "publishedAt": "2026-04-13",
+        "addedAt": "2026-04-13",
+        "ransomwareUse": "Unknown",
+        "remediation": "Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable.",
+        "link": "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2025-60710 ; https://nvd.nist.gov/vuln/detail/CVE-2025-60710",
+        "tags": [
+          "Known exploited",
+          "Microsoft",
+          "Windows"
+        ],
+        "matchedWatchlist": [],
+        "epss": 0.20411,
+        "epssPercentile": 0.9556,
+        "epssDate": "2026-04-27"
+      },
+      {
+        "id": "kev:CVE-2023-21529",
+        "cveId": "CVE-2023-21529",
+        "title": "Microsoft Exchange Server Deserialization of Untrusted Data Vulnerability",
+        "vendor": "Microsoft",
+        "product": "Exchange Server",
+        "source": "CISA KEV",
+        "sources": [
+          "CISA KEV"
+        ],
+        "severity": "High",
+        "knownExploited": true,
+        "summary": "Microsoft Exchange Server contains a deserialization of untrusted data that allows an authenticated attacker to achieve remote code execution.",
+        "publishedAt": "2026-04-13",
+        "addedAt": "2026-04-13",
+        "ransomwareUse": "Known",
+        "remediation": "Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable.",
+        "link": "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2023-21529 ; https://nvd.nist.gov/vuln/detail/CVE-2023-21529",
+        "tags": [
+          "Known exploited",
+          "Microsoft",
+          "Exchange Server"
+        ],
+        "matchedWatchlist": [],
+        "epss": 0.23835,
+        "epssPercentile": 0.96033,
+        "epssDate": "2026-04-27"
+      },
+      {
+        "id": "kev:CVE-2023-36424",
+        "cveId": "CVE-2023-36424",
+        "title": "Microsoft Windows Out-of-Bounds Read Vulnerability",
+        "vendor": "Microsoft",
+        "product": "Windows",
+        "source": "CISA KEV",
+        "sources": [
+          "CISA KEV"
+        ],
+        "severity": "High",
+        "knownExploited": true,
+        "summary": "Microsoft Windows Common Log File System Driver contains an out-of-bounds read vulnerability that could allow a threat actor for privileges escalation",
+        "publishedAt": "2026-04-13",
+        "addedAt": "2026-04-13",
+        "ransomwareUse": "Unknown",
+        "remediation": "Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable.",
+        "link": "https://msrc.microsoft.com/update-guide/en-US/advisory/CVE-2023-36424 ; https://nvd.nist.gov/vuln/detail/CVE-2023-36424",
+        "tags": [
+          "Known exploited",
+          "Microsoft",
+          "Windows"
+        ],
+        "matchedWatchlist": [],
+        "epss": 0.0729,
+        "epssPercentile": 0.91679,
+        "epssDate": "2026-04-27"
+      },
+      {
+        "id": "kev:CVE-2020-9715",
+        "cveId": "CVE-2020-9715",
+        "title": "Adobe Acrobat Use-After-Free Vulnerability",
+        "vendor": "Adobe",
+        "product": "Acrobat",
+        "source": "CISA KEV",
+        "sources": [
+          "CISA KEV"
+        ],
+        "severity": "High",
+        "knownExploited": true,
+        "summary": "Adobe Acrobat contains a use-after-free vulnerability that allows for code execution",
+        "publishedAt": "2026-04-13",
+        "addedAt": "2026-04-13",
+        "ransomwareUse": "Unknown",
+        "remediation": "Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable.",
+        "link": "https://helpx.adobe.com/security/products/acrobat/apsb20-48.html ; https://nvd.nist.gov/vuln/detail/CVE-2020-9715",
+        "tags": [
+          "Known exploited",
+          "Adobe",
+          "Acrobat"
+        ],
+        "matchedWatchlist": [],
+        "epss": 0.7621,
+        "epssPercentile": 0.98936,
+        "epssDate": "2026-04-27"
+      },
+      {
+        "id": "kev:CVE-2026-21643",
+        "cveId": "CVE-2026-21643",
+        "title": "Fortinet FortiClient EMS SQL Injection Vulnerability",
+        "vendor": "Fortinet",
+        "product": "FortiClient EMS",
+        "source": "CISA KEV",
+        "sources": [
+          "CISA KEV"
+        ],
+        "severity": "High",
+        "knownExploited": true,
+        "summary": "Fortinet FortiClient EMS contains a SQL injection vulnerability that may allow an unauthenticated attacker to execute unauthorized code or commands via specifically crafted HTTP requests.",
+        "publishedAt": "2026-04-13",
+        "addedAt": "2026-04-13",
+        "ransomwareUse": "Unknown",
+        "remediation": "Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable.",
+        "link": "https://fortiguard.fortinet.com/psirt/FG-IR-25-1142 ; https://nvd.nist.gov/vuln/detail/CVE-2026-21643",
+        "tags": [
+          "Known exploited",
+          "Fortinet",
+          "FortiClient EMS"
+        ],
+        "matchedWatchlist": [],
+        "epss": 0.43138,
+        "epssPercentile": 0.97504,
+        "epssDate": "2026-04-27"
+      },
+      {
+        "id": "kev:CVE-2026-34621",
+        "cveId": "CVE-2026-34621",
+        "title": "Adobe Acrobat and Reader Prototype Pollution Vulnerability",
+        "vendor": "Adobe",
+        "product": "Acrobat and Reader",
+        "source": "CISA KEV",
+        "sources": [
+          "CISA KEV"
+        ],
+        "severity": "High",
+        "knownExploited": true,
+        "summary": "Adobe Acrobat and Reader contain a prototype pollution vulnerability that allows for arbitrary code execution.",
+        "publishedAt": "2026-04-13",
+        "addedAt": "2026-04-13",
+        "ransomwareUse": "Unknown",
+        "remediation": "Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable.",
+        "link": "https://helpx.adobe.com/security/products/acrobat/apsb26-43.html ; https://nvd.nist.gov/vuln/detail/CVE-2026-34621",
+        "tags": [
+          "Known exploited",
+          "Adobe",
+          "Acrobat and Reader"
+        ],
+        "matchedWatchlist": [],
+        "epss": 0.07596,
+        "epssPercentile": 0.91862,
+        "epssDate": "2026-04-27"
+      },
+      {
+        "id": "kev:CVE-2026-1340",
+        "cveId": "CVE-2026-1340",
+        "title": "Ivanti Endpoint Manager Mobile (EPMM) Code Injection Vulnerability",
+        "vendor": "Ivanti",
+        "product": "Endpoint Manager Mobile (EPMM)",
+        "source": "CISA KEV",
+        "sources": [
+          "CISA KEV"
+        ],
+        "severity": "High",
+        "knownExploited": true,
+        "summary": "Ivanti Endpoint Manager Mobile (EPMM) contains a code injection vulnerability that could allow attackers to achieve unauthenticated remote code execution.",
+        "publishedAt": "2026-04-08",
+        "addedAt": "2026-04-08",
+        "ransomwareUse": "Unknown",
+        "remediation": "Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable.",
+        "link": "Please adhere to Ivanti's guidelines to assess exposure and mitigate risks. Check for signs of potential compromise on all internet accessible Ivanti products affected by this vulnerability. Apply any final mitigations provided by the vendor as soon as possible. For more information please see: https://hub.ivanti.com/s/article/Security-Advisory-Ivanti-Endpoint-Manager-Mobile-EPMM-CVE-2026-1281-CVE-2026-1340?language=en_US ; https://support.mobileiron.com/mi/vsp/AB1786671/ivanti-security-update-1761642-1.1.0S-5.noarch.rpm ; https://support.mobileiron.com/mi/vsp/AB1786671/ivanti-security-update-1761642-1.1.0L-5.noarch.rpm ; https://nvd.nist.gov/vuln/detail/CVE-2026-1340",
+        "tags": [
+          "Known exploited",
+          "Ivanti",
+          "Endpoint Manager Mobile (EPMM)"
+        ],
+        "matchedWatchlist": [],
+        "epss": 0.66857,
+        "epssPercentile": 0.98561,
+        "epssDate": "2026-04-27"
+      },
+      {
+        "id": "kev:CVE-2026-35616",
+        "cveId": "CVE-2026-35616",
+        "title": "Fortinet FortiClient EMS Improper Access Control Vulnerability",
+        "vendor": "Fortinet",
+        "product": "FortiClient EMS",
+        "source": "CISA KEV",
+        "sources": [
+          "CISA KEV"
+        ],
+        "severity": "High",
+        "knownExploited": true,
+        "summary": "Fortinet FortiClient EMS contains an improper access control vulnerability that may allow an unauthenticated attacker to execute unauthorized code or commands via crafted requests.",
+        "publishedAt": "2026-04-06",
+        "addedAt": "2026-04-06",
+        "ransomwareUse": "Unknown",
+        "remediation": "Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable.",
+        "link": "Please adhere to Fortinet's guidelines to assess exposure and mitigate risks. Check for signs of potential compromise on all internet accessible Fortinet products affected by this vulnerability. Apply any final mitigations provided by the vendor as soon as they become available. For more information please see: https://fortiguard.fortinet.com/psirt/FG-IR-26-099 ; https://nvd.nist.gov/vuln/detail/CVE-2026-35616",
+        "tags": [
+          "Known exploited",
+          "Fortinet",
+          "FortiClient EMS"
+        ],
+        "matchedWatchlist": [],
+        "epss": 0.41371,
+        "epssPercentile": 0.97413,
+        "epssDate": "2026-04-27"
+      },
+      {
+        "id": "kev:CVE-2026-3502",
+        "cveId": "CVE-2026-3502",
+        "title": "TrueConf Client Download of Code Without Integrity Check Vulnerability",
+        "vendor": "TrueConf",
+        "product": "Client",
+        "source": "CISA KEV",
+        "sources": [
+          "CISA KEV"
+        ],
+        "severity": "High",
+        "knownExploited": true,
+        "summary": "TrueConf Client contains a download of code without integrity check vulnerability. An attacker who is able to influence the update delivery path can substitute a tampered update payload. If the payload is executed or installed by the updater, this may result in arbitrary code execution in the context of the updating process or user.",
+        "publishedAt": "2026-04-02",
+        "addedAt": "2026-04-02",
+        "ransomwareUse": "Unknown",
+        "remediation": "Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable.",
+        "link": "https://trueconf.com/blog/update/trueconf-8-5 ; https://trueconf.com/downloads/windows.html ; https://nvd.nist.gov/vuln/detail/CVE-2026-3502",
+        "tags": [
+          "Known exploited",
+          "TrueConf",
+          "Client"
+        ],
+        "matchedWatchlist": [],
+        "epss": 0.02421,
+        "epssPercentile": 0.85175,
+        "epssDate": "2026-04-27"
+      },
+      {
+        "id": "kev:CVE-2026-5281",
+        "cveId": "CVE-2026-5281",
+        "title": "Google Dawn Use-After-Free Vulnerability",
+        "vendor": "Google",
+        "product": "Dawn",
+        "source": "CISA KEV",
+        "sources": [
+          "CISA KEV"
+        ],
+        "severity": "High",
+        "knownExploited": true,
+        "summary": "Google Dawn contains an use-after-free vulnerability that could allow a remote attacker who had compromised the renderer process to execute arbitrary code via a crafted HTML page. This vulnerability could affect multiple Chromium-based products including, but not limited to, Google Chrome, Microsoft Edge, and Opera.",
+        "publishedAt": "2026-04-01",
+        "addedAt": "2026-04-01",
+        "ransomwareUse": "Unknown",
+        "remediation": "Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable.",
+        "link": "This vulnerability affects an open-source component, third-party library, protocol, or proprietary implementation that could be used by different products. For more information, please see: https://chromereleases.googleblog.com/2026/03/stable-channel-update-for-desktop_31.html ; https://nvd.nist.gov/vuln/detail/CVE-2026-5281 ",
+        "tags": [
+          "Known exploited",
+          "Google",
+          "Dawn"
+        ],
+        "matchedWatchlist": [],
+        "epss": 0.00797,
+        "epssPercentile": 0.74076,
+        "epssDate": "2026-04-27"
+      },
+      {
+        "id": "kev:CVE-2026-3055",
+        "cveId": "CVE-2026-3055",
+        "title": "Citrix NetScaler Out-of-Bounds Read Vulnerability",
+        "vendor": "Citrix",
+        "product": "NetScaler",
+        "source": "CISA KEV",
+        "sources": [
+          "CISA KEV"
+        ],
+        "severity": "High",
+        "knownExploited": true,
+        "summary": "Citrix NetScaler ADC (formerly Citrix ADC), NetScaler Gateway (formerly Citrix Gateway) and NetScaler ADC FIPS and NDcPP contain an out-of-bounds reads vulnerability when configured as a SAML IDP leading to memory overread.",
+        "publishedAt": "2026-03-30",
+        "addedAt": "2026-03-30",
+        "ransomwareUse": "Unknown",
+        "remediation": "Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable.",
+        "link": "https://support.citrix.com/support-home/kbsearch/article?articleNumber=CTX696300&articleURL=NetScaler_ADC_and_NetScaler_Gateway_Security_Bulletin_for_CVE_2026_3055_and_CVE_2026_4368 ; https://nvd.nist.gov/vuln/detail/CVE-2026-3055",
+        "tags": [
+          "Known exploited",
+          "Citrix",
+          "NetScaler"
+        ],
+        "matchedWatchlist": [],
+        "epss": 0.45194,
+        "epssPercentile": 0.9761,
+        "epssDate": "2026-04-27"
+      },
+      {
+        "id": "kev:CVE-2025-53521",
+        "cveId": "CVE-2025-53521",
+        "title": "F5 BIG-IP Stack-Based Buffer Overflow Vulnerability",
+        "vendor": "F5",
+        "product": "BIG-IP",
+        "source": "CISA KEV",
+        "sources": [
+          "CISA KEV"
+        ],
+        "severity": "High",
+        "knownExploited": true,
+        "summary": "F5 BIG-IP APM contains a stack-based buffer overflow vulnerability that could allow a threat actor to achieve remote code execution.",
+        "publishedAt": "2026-03-27",
+        "addedAt": "2026-03-27",
+        "ransomwareUse": "Unknown",
+        "remediation": "Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable.",
+        "link": "Please adhere to F5’s guidelines to assess exposure and mitigate risks. Check for signs of potential compromise on all internet accessible F5 products affected by this vulnerability. For more information please see: https://my.f5.com/manage/s/article/K000156741 ; https://my.f5.com/manage/s/article/K000160486 ; https://my.f5.com/manage/s/article/K11438344 ; https://nvd.nist.gov/vuln/detail/CVE-2025-53521",
+        "tags": [
+          "Known exploited",
+          "F5",
+          "BIG-IP"
+        ],
+        "matchedWatchlist": [],
+        "epss": 0.07452,
+        "epssPercentile": 0.91776,
+        "epssDate": "2026-04-27"
+      },
+      {
+        "id": "nvd:CVE-2026-40372",
+        "cveId": "CVE-2026-40372",
+        "title": "CVE-2026-40372",
+        "vendor": "",
+        "product": "",
+        "source": "NVD",
+        "sources": [
+          "NVD"
+        ],
+        "severity": "Critical",
+        "knownExploited": false,
+        "summary": "Improper verification of cryptographic signature in ASP.NET Core allows an unauthorized attacker to elevate privileges over a network.",
+        "publishedAt": "2026-04-21T20:16:59.133",
+        "addedAt": "2026-04-21T20:16:59.133",
+        "ransomwareUse": "Unknown",
+        "remediation": "Review vendor advisory and prioritize remediation according to asset exposure and business impact.",
+        "link": "https://nvd.nist.gov/vuln/detail/CVE-2026-40372",
+        "tags": [
+          "NVD critical",
+          "secure@microsoft.com"
+        ],
+        "matchedWatchlist": [],
+        "epss": 0.00023,
+        "epssPercentile": 0.06283,
+        "epssDate": "2026-04-27"
+      },
+      {
+        "id": "nvd:CVE-2026-33518",
+        "cveId": "CVE-2026-33518",
+        "title": "CVE-2026-33518",
+        "vendor": "",
+        "product": "",
+        "source": "NVD",
+        "sources": [
+          "NVD"
+        ],
+        "severity": "Critical",
+        "knownExploited": false,
+        "summary": "An incorrect privilege assignment vulnerability exists in Esri Portal for ArcGIS 11.5 in Windows and Linux that allows highly privileged users to create developer credentials that may grant more privileges than expected.",
+        "publishedAt": "2026-04-21T21:16:29.490",
+        "addedAt": "2026-04-21T21:16:29.490",
+        "ransomwareUse": "Unknown",
+        "remediation": "Review vendor advisory and prioritize remediation according to asset exposure and business impact.",
+        "link": "https://nvd.nist.gov/vuln/detail/CVE-2026-33518",
+        "tags": [
+          "NVD critical",
+          "psirt@esri.com"
+        ],
+        "matchedWatchlist": [],
+        "epss": 0.00054,
+        "epssPercentile": 0.16949,
+        "epssDate": "2026-04-27"
+      },
+      {
+        "id": "nvd:CVE-2026-33519",
+        "cveId": "CVE-2026-33519",
+        "title": "CVE-2026-33519",
+        "vendor": "",
+        "product": "",
+        "source": "NVD",
+        "sources": [
+          "NVD"
+        ],
+        "severity": "Critical",
+        "knownExploited": false,
+        "summary": "An incorrect authorization vulnerability exists in Esri Portal for ArcGIS 11.4, 11.5 and 12.0 on Windows, Linux and Kubernetes that did not correctly check permissions assigned to developer credentials.",
+        "publishedAt": "2026-04-21T21:16:29.673",
+        "addedAt": "2026-04-21T21:16:29.673",
+        "ransomwareUse": "Unknown",
+        "remediation": "Review vendor advisory and prioritize remediation according to asset exposure and business impact.",
+        "link": "https://nvd.nist.gov/vuln/detail/CVE-2026-33519",
+        "tags": [
+          "NVD critical",
+          "psirt@esri.com"
+        ],
+        "matchedWatchlist": [],
+        "epss": 0.00056,
+        "epssPercentile": 0.17393,
+        "epssDate": "2026-04-27"
+      },
+      {
+        "id": "nvd:CVE-2026-4119",
+        "cveId": "CVE-2026-4119",
+        "title": "CVE-2026-4119",
+        "vendor": "",
+        "product": "",
+        "source": "NVD",
+        "sources": [
+          "NVD"
+        ],
+        "severity": "Critical",
+        "knownExploited": false,
+        "summary": "The Create DB Tables plugin for WordPress is vulnerable to authorization bypass in all versions up to and including 1.2.1. The plugin registers admin_post action hooks for creating tables (admin_post_add_table) and deleting tables (admin_post_delete_db_table) without implementing any capability checks via current_user_can() or nonce verification via wp_verify_nonce()/check_admin_referer(). The admin_post hook only requires the user to be logged in, meaning any authenticated user including Subscribers can access these endpoints. The cdbt_delete_db_table() function takes a user-supplied table name from $_POST['db_table'] and executes a DROP TABLE SQL query, allowing any authenticated attacker to delete any database table including critical WordPress core tables such as wp_users or wp_options. The cdbt_create_new_table() function similarly allows creating arbitrary tables. This makes it possible for authenticated attackers, with Subscriber-level access and above, to create arbitrary database tables and delete any existing database table, potentially destroying the entire WordPress installation.",
+        "publishedAt": "2026-04-22T09:16:23.330",
+        "addedAt": "2026-04-22T09:16:23.330",
+        "ransomwareUse": "Unknown",
+        "remediation": "Review vendor advisory and prioritize remediation according to asset exposure and business impact.",
+        "link": "https://nvd.nist.gov/vuln/detail/CVE-2026-4119",
+        "tags": [
+          "NVD critical",
+          "security@wordfence.com"
+        ],
+        "matchedWatchlist": [],
+        "epss": 0.00021,
+        "epssPercentile": 0.05797,
+        "epssDate": "2026-04-27"
+      },
+      {
+        "id": "nvd:CVE-2026-6235",
+        "cveId": "CVE-2026-6235",
+        "title": "CVE-2026-6235",
+        "vendor": "",
+        "product": "",
+        "source": "NVD",
+        "sources": [
+          "NVD"
+        ],
+        "severity": "Critical",
+        "knownExploited": false,
+        "summary": "The Sendmachine for WordPress plugin for WordPress is vulnerable to authorization bypass via the 'manage_admin_requests' function in all versions up to, and including, 1.0.20. This is due to the plugin not properly verifying that a user is authorized to perform an action. This makes it possible for unauthenticated attackers to overwrite the plugin's SMTP configuration, which can be leveraged to intercept all outbound emails from the site (including password reset emails).",
+        "publishedAt": "2026-04-22T09:16:26.263",
+        "addedAt": "2026-04-22T09:16:26.263",
+        "ransomwareUse": "Unknown",
+        "remediation": "Review vendor advisory and prioritize remediation according to asset exposure and business impact.",
+        "link": "https://nvd.nist.gov/vuln/detail/CVE-2026-6235",
+        "tags": [
+          "NVD critical",
+          "security@wordfence.com"
+        ],
+        "matchedWatchlist": [],
+        "epss": 0.00025,
+        "epssPercentile": 0.06836,
+        "epssDate": "2026-04-27"
+      },
+      {
+        "id": "nvd:CVE-2018-25270",
+        "cveId": "CVE-2018-25270",
+        "title": "CVE-2018-25270",
+        "vendor": "",
+        "product": "",
+        "source": "NVD",
+        "sources": [
+          "NVD"
+        ],
+        "severity": "Critical",
+        "knownExploited": false,
+        "summary": "ThinkPHP 5.0.23 contains a remote code execution vulnerability that allows unauthenticated attackers to execute arbitrary PHP code by invoking functions through the routing parameter. Attackers can craft requests to the index.php endpoint with malicious function parameters to execute system commands with application privileges.",
+        "publishedAt": "2026-04-22T16:16:47.770",
+        "addedAt": "2026-04-22T16:16:47.770",
+        "ransomwareUse": "Unknown",
+        "remediation": "Review vendor advisory and prioritize remediation according to asset exposure and business impact.",
+        "link": "https://nvd.nist.gov/vuln/detail/CVE-2018-25270",
+        "tags": [
+          "NVD critical",
+          "disclosure@vulncheck.com"
+        ],
+        "matchedWatchlist": [],
+        "epss": 0.00178,
+        "epssPercentile": 0.39109,
+        "epssDate": "2026-04-27"
+      },
+      {
+        "id": "nvd:CVE-2018-25272",
+        "cveId": "CVE-2018-25272",
+        "title": "CVE-2018-25272",
+        "vendor": "",
+        "product": "",
+        "source": "NVD",
+        "sources": [
+          "NVD"
+        ],
+        "severity": "Critical",
+        "knownExploited": false,
+        "summary": "ELBA5 5.8.0 contains a remote code execution vulnerability that allows attackers to obtain database credentials and execute arbitrary commands with SYSTEM level permissions. Attackers can connect to the database using default connector credentials, decrypt the DBA password, and execute commands via the xp_cmdshell stored procedure or add backdoor users to the BEDIENER table.",
+        "publishedAt": "2026-04-22T16:16:48.143",
+        "addedAt": "2026-04-22T16:16:48.143",
+        "ransomwareUse": "Unknown",
+        "remediation": "Review vendor advisory and prioritize remediation according to asset exposure and business impact.",
+        "link": "https://nvd.nist.gov/vuln/detail/CVE-2018-25272",
+        "tags": [
+          "NVD critical",
+          "disclosure@vulncheck.com"
+        ],
+        "matchedWatchlist": [],
+        "epss": 0.00168,
+        "epssPercentile": 0.37619,
+        "epssDate": "2026-04-27"
+      },
+      {
+        "id": "nvd:CVE-2026-41176",
+        "cveId": "CVE-2026-41176",
+        "title": "CVE-2026-41176",
+        "vendor": "",
+        "product": "",
+        "source": "NVD",
+        "sources": [
+          "NVD"
+        ],
+        "severity": "Critical",
+        "knownExploited": false,
+        "summary": "Rclone is a command-line program to sync files and directories to and from different cloud storage providers. The RC endpoint `options/set` is exposed without `AuthRequired: true`, but it can mutate global runtime configuration, including the RC option block itself. Starting in version 1.45.0 and prior to version 1.73.5, an unauthenticated attacker can set `rc.NoAuth=true`, which disables the authorization gate for many RC methods registered with `AuthRequired: true` on reachable RC servers that are started without global HTTP authentication. This can lead to unauthorized access to sensitive administrative functionality, including configuration and operational RC methods. Version 1.73.5 patches the issue.",
+        "publishedAt": "2026-04-23T00:16:45.800",
+        "addedAt": "2026-04-23T00:16:45.800",
+        "ransomwareUse": "Unknown",
+        "remediation": "Review vendor advisory and prioritize remediation according to asset exposure and business impact.",
+        "link": "https://nvd.nist.gov/vuln/detail/CVE-2026-41176",
+        "tags": [
+          "NVD critical",
+          "security-advisories@github.com"
+        ],
+        "matchedWatchlist": [],
+        "epss": 0.02794,
+        "epssPercentile": 0.86135,
+        "epssDate": "2026-04-27"
+      },
+      {
+        "id": "nvd:CVE-2026-41179",
+        "cveId": "CVE-2026-41179",
+        "title": "CVE-2026-41179",
+        "vendor": "",
+        "product": "",
+        "source": "NVD",
+        "sources": [
+          "NVD"
+        ],
+        "severity": "Critical",
+        "knownExploited": false,
+        "summary": "Rclone is a command-line program to sync files and directories to and from different cloud storage providers. Starting in version 1.48.0 and prior to version 1.73.5, the RC endpoint `operations/fsinfo` is exposed without `AuthRequired: true` and accepts attacker-controlled `fs` input. Because `rc.GetFs(...)` supports inline backend definitions, an unauthenticated attacker can instantiate an attacker-controlled backend on demand. For the WebDAV backend, `bearer_token_command` is executed during backend initialization, making single-request unauthenticated local command execution possible on reachable RC deployments without global HTTP authentication. Version 1.73.5 patches the issue.",
+        "publishedAt": "2026-04-23T00:16:45.947",
+        "addedAt": "2026-04-23T00:16:45.947",
+        "ransomwareUse": "Unknown",
+        "remediation": "Review vendor advisory and prioritize remediation according to asset exposure and business impact.",
+        "link": "https://nvd.nist.gov/vuln/detail/CVE-2026-41179",
+        "tags": [
+          "NVD critical",
+          "security-advisories@github.com"
+        ],
+        "matchedWatchlist": [],
+        "epss": 0.05976,
+        "epssPercentile": 0.90688,
+        "epssDate": "2026-04-27"
+      },
+      {
+        "id": "nvd:CVE-2026-3844",
+        "cveId": "CVE-2026-3844",
+        "title": "CVE-2026-3844",
+        "vendor": "",
+        "product": "",
+        "source": "NVD",
+        "sources": [
+          "NVD"
+        ],
+        "severity": "Critical",
+        "knownExploited": false,
+        "summary": "The Breeze Cache plugin for WordPress is vulnerable to arbitrary file uploads due to missing file type validation in the 'fetch_gravatar_from_remote' function in all versions up to, and including, 2.4.4. This makes it possible for unauthenticated attackers to upload arbitrary files on the affected site's server which may make remote code execution possible. The vulnerability can only be exploited if \"Host Files Locally - Gravatars\" is enabled, which is disabled by default.",
+        "publishedAt": "2026-04-23T03:16:17.527",
+        "addedAt": "2026-04-23T03:16:17.527",
+        "ransomwareUse": "Unknown",
+        "remediation": "Review vendor advisory and prioritize remediation according to asset exposure and business impact.",
+        "link": "https://nvd.nist.gov/vuln/detail/CVE-2026-3844",
+        "tags": [
+          "NVD critical",
+          "security@wordfence.com"
+        ],
+        "matchedWatchlist": [],
+        "epss": 0.00059,
+        "epssPercentile": 0.18463,
+        "epssDate": "2026-04-27"
+      }
+    ],
+    "sources": [
+      {
+        "key": "cisa-kev",
+        "label": "CISA KEV",
+        "status": "ready",
+        "detail": "30 known exploited vulnerabilities ingested.",
+        "lastUpdatedAt": "2026-04-28T07:33:18.967Z"
+      },
+      {
+        "key": "nvd-critical",
+        "label": "NVD Critical CVEs",
+        "status": "ready",
+        "detail": "20 critical CVEs published in the last 7 days ingested.",
+        "lastUpdatedAt": "2026-04-28T07:33:18.967Z"
+      },
+      {
+        "key": "first-epss",
+        "label": "FIRST EPSS",
+        "status": "ready",
+        "detail": "40 CVE records enriched with exploit prediction scores.",
+        "lastUpdatedAt": "2026-04-28T07:33:18.967Z"
+      },
+      {
+        "key": "onionclaw-zero-day",
+        "label": "OnionClaw Zero-Day Watch",
+        "status": "error",
+        "detail": "Tor SOCKS port 127.0.0.1:9050 is not reachable",
+        "lastUpdatedAt": null
+      }
+    ],
+    "summary": {
+      "total": 40,
+      "knownExploited": 30,
+      "critical": 10,
+      "high": 30,
+      "watchlistMatches": 0
+    },
+    "lastUpdatedAt": "2026-04-28T07:33:18.967Z",
+    "lastAttemptedAt": "2026-04-28T07:33:18.967Z",
+    "lastError": null
+  },
+  "auth": {
+    "status": "anonymous",
+    "email": "",
+    "ip": "",
+    "plan": null,
+    "startedAt": null,
+    "expiresAt": null
+  }
+}
