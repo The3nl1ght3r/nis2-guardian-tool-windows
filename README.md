@@ -1,45 +1,101 @@
-# NIS2 Guardian Local Tool
+# NIS2 Guardian Tool
 
-This bundle contains the local console UI and the runtime server that executes scans on the customer machine.
+Desktop runtime and local scanning console for NIS2 Guardian.
 
-## Launch
+This repository contains the Electron app, the React UI, and the local runtime that performs host discovery, HTTP/TLS checks, scheduled scans, and export workflows on the operator machine.
 
-Linux/macOS:
+## Stack
+
+- Electron
+- React 18
+- Vite
+- TypeScript
+- Local Node.js runtime
+
+## Features
+
+- Desktop console for local scan operations
+- Target management and run history
+- Scheduled scans with local persistence
+- CSV and PDF export support
+- Threat intelligence view
+- Local authentication/session integration
+- Linux packaging through `electron-builder`
+
+## Runtime Scanning
+
+The runtime executes local command-line tools behind the UI, including:
+
+- `nmap`
+- `curl`
+- `openssl`
+- `nuclei`
+- `nikto`
+
+Use only on systems and networks you are authorized to assess.
+
+## Development
+
+Install dependencies:
 
 ```bash
 npm install
-npm run install-service
+```
+
+Run the UI in browser dev mode:
+
+```bash
+npm run dev
+```
+
+Run the local runtime directly:
+
+```bash
+npm run runtime
+```
+
+Launch the local desktop workflow on Linux/macOS:
+
+```bash
 ./run-local.sh
 ```
 
-Windows:
+Launch on Windows:
 
 ```bat
-npm install
-npm run install-service
 run-local.bat
 ```
 
-Or start the runtime directly:
-
-```bash
-node runtime/server.mjs
-```
-
-Then open:
+Open the local console at:
 
 ```text
 http://127.0.0.1:8787/
 ```
 
+## Scripts
+
+- `npm run dev` starts the Vite development server
+- `npm run desktop` launches Electron in development mode
+- `npm run runtime` starts the local runtime server
+- `npm run build` builds the frontend
+- `npm run build:linux-app` builds Linux desktop packages
+- `npm run lint` runs ESLint
+- `npm run check-runtime` checks required scanning tools
+- `npm run setup-runtime` installs or verifies required runtime tools
+- `npm run update-runtime-tools` refreshes local runtime tool availability
+- `npm run install-service` installs local autostart support
+- `npm run remove-service` removes local autostart support
+
+## Project Structure
+
+- `src/` React application
+- `electron/` Electron main and preload processes
+- `runtime/` local scan runtime and threat intelligence logic
+- `scripts/` packaging, runtime bootstrap, and service scripts
+- `public/` static desktop assets
+- `build/` packaging icons and release metadata
+
 ## Notes
 
-- The UI does not display the internal scan tool names.
-- The runtime uses local command-line scanners behind the scenes.
-- `npm install` now checks and attempts to install the required runtime tools: `nmap`, `curl`, `openssl`, `nuclei`, and `nikto`.
-- You can re-run the tool bootstrap manually with `npm run setup-runtime` or verify availability with `npm run check-runtime`.
-- `npm run update-runtime-tools` performs a manual runtime tool update check.
-- `npm run install-service` installs the local runtime as an OS startup service so scheduled scans continue even when the browser UI is closed.
-- `npm run remove-service` removes that startup service.
-- The sidebar shows the current runtime version. Base release is `1.1.0`; when runtime tool versions actually change, the patch version increments, for example `1.1.1`.
-- Use only on targets you are authorized to test.
+- The runtime stores local state and scan history on the operator machine.
+- The website and access portal live in the separate `NIS2-Guardian` repository.
