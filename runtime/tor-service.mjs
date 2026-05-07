@@ -3,6 +3,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
 import { access, mkdir, writeFile } from 'node:fs/promises'
+import { resolveBundledCommand, runtimePathValue } from '../scripts/runtime-paths.mjs'
 
 const torHost = process.env.TOR_SOCKS_HOST || '127.0.0.1'
 const torSocksPort = Number(process.env.TOR_SOCKS_PORT || 9050)
@@ -58,7 +59,20 @@ async function waitForTorReady(timeoutMs = 25_000) {
 }
 
 async function ensureTorBinary() {
-  await access('/usr/sbin/tor').catch(() => null)
+  const bundled = resolveBundledCommand('tor')
+  if (bundled) {
+    return bundled
+  }
+
+  for (const candidate of ['/usr/sbin/tor', '/usr/bin/tor']) {
+    try {
+      await access(candidate)
+      return candidate
+    } catch {
+      // try next location
+    }
+  }
+
   return 'tor'
 }
 
@@ -93,7 +107,10 @@ async function spawnManagedTor(homeDir) {
   torProcess = spawn(torCommand, ['-f', torrcPath], {
     stdio: 'ignore',
     detached: false,
-    env: process.env,
+    env: {
+      ...process.env,
+      PATH: runtimePathValue(),
+    },
   })
 
   torProcess.once('exit', () => {

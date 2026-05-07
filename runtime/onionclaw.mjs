@@ -4,6 +4,7 @@ import { access, readdir } from 'node:fs/promises'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { ensureTorService } from './tor-service.mjs'
+import { resolveBundledCommand, resolveOnionClawDirCandidates, runtimePathValue } from '../scripts/runtime-paths.mjs'
 
 const execFileAsync = promisify(execFile)
 let resolvedOnionClawDirPromise = null
@@ -32,6 +33,7 @@ async function resolveOnionClawDir() {
       const explicitDir = process.env.NIS2_GUARDIAN_ONIONCLAW_DIR
       const candidates = [
         explicitDir,
+        ...resolveOnionClawDirCandidates(),
         ...[...candidateHomes].map((base) => path.join(base, '.codex', 'skills', 'OnionClaw')),
       ].filter(Boolean)
 
@@ -60,12 +62,16 @@ async function ensureScript(scriptName) {
 
 async function runOnionClaw(scriptName, args = []) {
   const { scriptPath, onionClawDir } = await ensureScript(scriptName)
+  const pythonExec = resolveBundledCommand('python3') || resolveBundledCommand('python') || 'python3'
   try {
-    const { stdout, stderr } = await execFileAsync('python3', [scriptPath, ...args], {
+    const { stdout, stderr } = await execFileAsync(pythonExec, [scriptPath, ...args], {
       cwd: onionClawDir,
       timeout: scriptName === 'search.py' ? 75_000 : 45_000,
       maxBuffer: 1024 * 1024 * 8,
-      env: process.env,
+      env: {
+        ...process.env,
+        PATH: runtimePathValue(),
+      },
     })
     return parseOnionClawJson(`${stdout || ''}${stderr || ''}`.trim(), scriptName)
   } catch (error) {

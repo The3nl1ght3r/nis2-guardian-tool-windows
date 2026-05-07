@@ -32,7 +32,25 @@ The runtime executes local command-line tools behind the UI, including:
 - `nuclei`
 - `nikto`
 
+Dark-web and credential surveillance features also require:
+
+- `tor`
+- `python3`
+- OnionClaw helper scripts (`check_tor.py`, `search.py`, `fetch.py`)
+
 Use only on systems and networks you are authorized to assess.
+
+## Final User Runtime
+
+For a self-contained packaged app, place portable/bundled runtime assets under `runtime-tools/` before building:
+
+- `runtime-tools/bin/tor`
+- `runtime-tools/bin/nuclei`
+- `runtime-tools/onionclaw/check_tor.py`
+- `runtime-tools/onionclaw/search.py`
+- `runtime-tools/onionclaw/fetch.py`
+
+Packaged Electron builds prefer those bundled assets first. On Debian-based installs, the generated `.deb` also declares system dependencies for `tor`, `python3`, `curl`, `nmap`, `openssl`, `nikto`, and `unzip`.
 
 ## Development
 
@@ -86,6 +104,7 @@ http://127.0.0.1:8787/
 - `npm run check-runtime` checks required scanning tools
 - `npm run setup-runtime` installs or verifies required runtime tools
 - `npm run update-runtime-tools` refreshes local runtime tool availability
+- `npm run doctor` reports what a final user installation is still missing
 - `npm run install-service` installs local autostart support
 - `npm run remove-service` removes local autostart support
 

@@ -4,6 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
+import { runtimePathValue } from './runtime-paths.mjs'
 
 const action = process.argv[2] === 'remove' ? 'remove' : 'install'
 const serviceName = 'nis2-guardian'
@@ -32,23 +33,20 @@ function runtimeHomeDir() {
   return rootDir
 }
 
-function runtimePath() {
-  return [
-    path.join(runtimeHomeDir(), 'runtime-tools', 'bin'),
-    path.join(os.homedir(), '.local', 'bin'),
-    path.join(os.homedir(), 'bin'),
-    process.env.PATH ?? '',
-  ].join(path.delimiter)
-}
-
 function run(command, args, elevated = false) {
   if (elevated && process.platform !== 'win32') {
     const isRoot = typeof process.getuid === 'function' && process.getuid() === 0
     if (!isRoot) {
-      return spawnSync('sudo', [command, ...args], { stdio: 'inherit' })
+      return spawnSync('sudo', [command, ...args], {
+        stdio: 'inherit',
+        env: { ...process.env, PATH: runtimePathValue() },
+      })
     }
   }
-  return spawnSync(command, args, { stdio: 'inherit' })
+  return spawnSync(command, args, {
+    stdio: 'inherit',
+    env: { ...process.env, PATH: runtimePathValue() },
+  })
 }
 
 async function installLinux() {
@@ -70,7 +68,7 @@ RestartSec=5
 Environment=NIS2_GUARDIAN_PORT=8787
 Environment=NIS2_GUARDIAN_DIST_DIR=${serviceDistDir}
 Environment=NIS2_GUARDIAN_HOME=${runtimeHomeDir()}
-Environment=PATH=${runtimePath()}
+Environment=PATH=${runtimePathValue()}
 EnvironmentFile=-${path.join(os.homedir(), '.config', 'nis2-guardian', 'auth.env')}
 
 [Install]

@@ -1,10 +1,16 @@
 #!/usr/bin/env node
 import { spawnSync } from 'node:child_process'
 import { chmod, mkdir, mkdtemp, readdir, rename, rm, writeFile } from 'node:fs/promises'
-import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { bumpPatch, readVersionState, writeVersionState } from './versioning.mjs'
+import {
+  commandExists,
+  projectRootDir,
+  runtimeHomeDir,
+  runtimePathValue,
+  runtimeToolsDirCandidates,
+} from './runtime-paths.mjs'
 
 const checkOnly = process.argv.includes('--check-only')
 const updateMode = process.argv.includes('--update')
@@ -139,18 +145,8 @@ const versionCommands = {
   nikto: ['-Version'],
 }
 
-const userBinDirs = [path.join(os.homedir(), '.local', 'bin'), path.join(os.homedir(), 'bin')]
-
-function runtimeHomeDir() {
-  return process.env.NIS2_GUARDIAN_HOME || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-}
-
 function projectBinDir() {
   return path.join(runtimeHomeDir(), 'runtime-tools', 'bin')
-}
-
-function runtimePath() {
-  return [projectBinDir(), ...userBinDirs, process.env.PATH ?? ''].join(path.delimiter)
 }
 
 function output(payload, isError = false) {
@@ -162,24 +158,20 @@ function output(payload, isError = false) {
   }
 }
 
-function commandExists(command) {
-  const probe = process.platform === 'win32' ? 'where' : 'which'
-  const env = { ...process.env, PATH: runtimePath() }
-  const result = spawnSync(probe, [command], { stdio: 'ignore', env })
-  return result.status === 0
-}
-
 function run(command, args, { elevated = false } = {}) {
   if (elevated && process.platform !== 'win32') {
     const isRoot = typeof process.getuid === 'function' && process.getuid() === 0
     if (!isRoot && commandExists('sudo')) {
-      return spawnSync('sudo', [command, ...args], { stdio: 'inherit' })
+      return spawnSync('sudo', [command, ...args], {
+        stdio: 'inherit',
+        env: { ...process.env, PATH: runtimePathValue() },
+      })
     }
   }
 
   return spawnSync(command, args, {
     stdio: 'inherit',
-    env: { ...process.env, PATH: runtimePath() },
+    env: { ...process.env, PATH: runtimePathValue() },
   })
 }
 
@@ -200,7 +192,7 @@ function readToolVersions() {
     const args = versionCommands[tool]
     const result = spawnSync(tool, args, {
       encoding: 'utf8',
-      env: { ...process.env, PATH: runtimePath() },
+      env: { ...process.env, PATH: runtimePathValue() },
     })
     const combined = `${result.stdout ?? ''}\n${result.stderr ?? ''}`.trim()
     versions[tool] = combined.split(/\r?\n/)[0]?.trim() ?? 'unknown'
@@ -258,7 +250,8 @@ async function installLocalNuclei() {
     return false
   }
 
-  await mkdir(projectBinDir, { recursive: true })
+  await mkdir(projectBinDir(), { recursive: true })
+  await mkdir(runtimeToolsDirCandidates()[0] || path.join(projectRootDir(), 'runtime-tools'), { recursive: true })
   const tempDir = await mkdtemp(path.join(os.tmpdir(), 'nis2-guardian-nuclei-'))
   const zipPath = path.join(tempDir, asset.name)
   const zipResponse = await fetch(asset.browser_download_url, {
@@ -271,7 +264,10 @@ async function installLocalNuclei() {
 
   const buffer = Buffer.from(await zipResponse.arrayBuffer())
   await writeFile(zipPath, buffer)
-  const unzipResult = spawnSync('unzip', ['-o', zipPath, '-d', tempDir], { stdio: 'inherit' })
+  const unzipResult = spawnSync('unzip', ['-o', zipPath, '-d', tempDir], {
+    stdio: 'inherit',
+    env: { ...process.env, PATH: runtimePathValue() },
+  })
   if (unzipResult.status !== 0) {
     await rm(tempDir, { recursive: true, force: true })
     return false
