@@ -7,6 +7,10 @@ import { fileURLToPath } from 'node:url'
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const userBinDirs = [path.join(os.homedir(), '.local', 'bin'), path.join(os.homedir(), 'bin')]
 
+export function runtimePlatformSlug() {
+  return `${process.platform}-${process.arch}`
+}
+
 function unique(values) {
   return [...new Set(values.filter(Boolean).map((value) => path.normalize(String(value))))]
 }
@@ -22,10 +26,15 @@ export function runtimeHomeDir() {
 export function runtimeToolsDirCandidates() {
   const envDir = process.env.NIS2_GUARDIAN_RUNTIME_TOOLS_DIR
   const resourcesDir = typeof process.resourcesPath === 'string' ? process.resourcesPath : null
+  const platformSlug = runtimePlatformSlug()
   return unique([
+    envDir ? path.join(envDir, platformSlug) : null,
     envDir,
+    resourcesDir ? path.join(resourcesDir, 'runtime-tools', platformSlug) : null,
     resourcesDir ? path.join(resourcesDir, 'runtime-tools') : null,
+    path.join(rootDir, 'runtime-tools', platformSlug),
     path.join(rootDir, 'runtime-tools'),
+    path.join(runtimeHomeDir(), 'runtime-tools', platformSlug),
     path.join(runtimeHomeDir(), 'runtime-tools'),
   ])
 }
@@ -42,6 +51,18 @@ export function runtimePathValue() {
 }
 
 function executableCandidates(command) {
+  if (process.platform === 'win32' && command === 'python3') {
+    return ['python3.exe', 'python.exe', path.join('python', 'python.exe'), 'python3.cmd', 'python.cmd', command]
+  }
+  if (process.platform === 'win32' && command === 'nmap') {
+    return ['nmap.exe', path.join('nmap', 'nmap.exe'), command]
+  }
+  if (process.platform === 'win32' && command === 'tor') {
+    return ['tor.exe', path.join('tor', 'tor.exe'), command]
+  }
+  if (process.platform === 'win32' && command === 'nuclei') {
+    return ['nuclei.exe', path.join('nuclei', 'nuclei.exe'), command]
+  }
   if (process.platform === 'win32' && !command.endsWith('.exe')) {
     return [`${command}.exe`, `${command}.cmd`, `${command}.bat`, command]
   }

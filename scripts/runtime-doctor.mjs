@@ -17,10 +17,10 @@ const checks = [
   { key: 'tor', required: true, description: 'Tor daemon for dark-web and .onion routing' },
   { key: 'python3', required: true, description: 'Python runtime used by OnionClaw helpers' },
   { key: 'nmap', required: true, description: 'Network discovery and port scanning' },
-  { key: 'curl', required: true, description: 'HTTP probing and fetch operations' },
-  { key: 'openssl', required: true, description: 'TLS and certificate inspection' },
+  { key: 'curl', required: process.platform !== 'win32', description: 'HTTP probing and fetch operations' },
+  { key: 'openssl', required: process.platform !== 'win32', description: 'TLS and certificate inspection' },
   { key: 'nuclei', required: true, description: 'Template-based vulnerability detection' },
-  { key: 'nikto', required: true, description: 'Web server misconfiguration checks' },
+  { key: 'nikto', required: process.platform !== 'win32', description: 'Web server misconfiguration checks' },
   { key: 'unzip', required: false, description: 'Only needed when downloading portable nuclei bundles' },
 ]
 
@@ -106,7 +106,9 @@ async function main() {
       ...missingRequired,
     ],
     notes: [
-      'Core scans require nmap, curl, openssl, nuclei, and nikto.',
+      process.platform === 'win32'
+        ? 'Windows builds use bundled or native fallbacks for HTTP/TLS/web checks; nmap and nuclei remain the primary external scan engines.'
+        : 'Core scans require nmap, curl, openssl, nuclei, and nikto.',
       'Credential surveillance requires Tor, python3, and the OnionClaw helper scripts.',
       'Bundled runtime tools are preferred over system-wide binaries when present.',
     ],

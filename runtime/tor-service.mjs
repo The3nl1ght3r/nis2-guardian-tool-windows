@@ -78,14 +78,20 @@ async function ensureTorBinary() {
 
 async function resolveBundledGeoIpFiles() {
   for (const dir of runtimeToolsDirCandidates()) {
-    const geoip = path.join(dir, 'share', 'tor', 'geoip')
-    const geoip6 = path.join(dir, 'share', 'tor', 'geoip6')
-    try {
-      await access(geoip)
-      await access(geoip6)
-      return { geoip, geoip6 }
-    } catch {
-      // try next candidate
+    for (const candidate of [
+      { geoip: path.join(dir, 'share', 'tor', 'geoip'), geoip6: path.join(dir, 'share', 'tor', 'geoip6') },
+      { geoip: path.join(dir, 'bin', 'geoip'), geoip6: path.join(dir, 'bin', 'geoip6') },
+      { geoip: path.join(dir, 'bin', 'tor', 'geoip'), geoip6: path.join(dir, 'bin', 'tor', 'geoip6') },
+      { geoip: path.join(dir, 'bin', 'tor', 'data', 'geoip'), geoip6: path.join(dir, 'bin', 'tor', 'data', 'geoip6') },
+      { geoip: path.join(dir, 'geoip'), geoip6: path.join(dir, 'geoip6') },
+    ]) {
+      try {
+        await access(candidate.geoip)
+        await access(candidate.geoip6)
+        return candidate
+      } catch {
+        // try next candidate
+      }
     }
   }
   return null

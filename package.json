@@ -14,6 +14,8 @@
     "dev": "vite",
     "desktop": "electron .",
     "build:linux-app": "npm run build && electron-builder --linux AppImage deb",
+    "prepare:windows-runtime": "node scripts/prepare-windows-runtime.mjs",
+    "build:windows-portable": "npm run build && npm run prepare:windows-runtime && electron-builder --win portable --x64 -c.directories.output=dist-windows-local",
     "install-menu": "node scripts/install-desktop-entry.mjs install",
     "remove-menu": "node scripts/install-desktop-entry.mjs remove",
     "build:linux-menu": "npm run build:linux-app && npm run install-menu",
@@ -65,7 +67,11 @@
     "extraResources": [
       {
         "from": "runtime-tools",
-        "to": "runtime-tools"
+        "to": "runtime-tools",
+        "filter": [
+          "**/*",
+          "!win32-x64/downloads/**"
+        ]
       }
     ],
     "linux": {

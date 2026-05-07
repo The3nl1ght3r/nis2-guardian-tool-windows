@@ -16,6 +16,7 @@ dist-build-*
 dist-build-user
 dist-live
 dist-user
+dist-windows-local
 release
 
 # Local runtime state

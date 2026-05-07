@@ -1,22 +1,21 @@
 import { spawn } from 'node:child_process'
-import os from 'node:os'
-import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+import http from 'node:http'
+import https from 'node:https'
+import tls from 'node:tls'
+import { commandExists, resolveBundledCommand, runtimePathValue } from '../scripts/runtime-paths.mjs'
 
 const COMMON_HTTP_PORTS = new Set([80, 81, 3000, 5000, 8000, 8080, 8081, 8888, 443, 8443, 9443])
 const TLS_PORTS = new Set([443, 8443, 9443])
-const __dirname = path.dirname(fileURLToPath(import.meta.url))
-const localToolBin = path.resolve(__dirname, '..', 'runtime-tools', 'bin')
-const userToolBins = [path.join(os.homedir(), '.local', 'bin'), path.join(os.homedir(), 'bin')]
 
 function runProcess(command, args, { timeoutMs = 60_000, signal } = {}) {
   return new Promise((resolve) => {
-    const child = spawn(command, args, {
+    const resolvedCommand = resolveBundledCommand(command) || command
+    const child = spawn(resolvedCommand, args, {
       stdio: ['ignore', 'pipe', 'pipe'],
       signal,
       env: {
         ...process.env,
-        PATH: [localToolBin, ...userToolBins, process.env.PATH ?? ''].join(path.delimiter),
+        PATH: runtimePathValue(),
       },
     })
     let stdout = ''
@@ -27,7 +26,7 @@ function runProcess(command, args, { timeoutMs = 60_000, signal } = {}) {
       if (!settled) {
         settled = true
         child.kill('SIGKILL')
-        resolve({ ok: false, code: null, timedOut: true, stdout, stderr, command, args })
+        resolve({ ok: false, code: null, timedOut: true, stdout, stderr, command: resolvedCommand, args })
       }
     }, timeoutMs)
 
@@ -50,7 +49,7 @@ function runProcess(command, args, { timeoutMs = 60_000, signal } = {}) {
         aborted: error?.name === 'AbortError',
         stdout,
         stderr,
-        command,
+        command: resolvedCommand,
         args,
       })
     })
@@ -59,9 +58,180 @@ function runProcess(command, args, { timeoutMs = 60_000, signal } = {}) {
       if (settled) return
       settled = true
       clearTimeout(timer)
-      resolve({ ok: code === 0, code, stdout, stderr, command, args })
+      resolve({ ok: code === 0, code, stdout, stderr, command: resolvedCommand, args })
     })
   })
+}
+
+function rawHeadersFromObject(headers) {
+  return Object.entries(headers)
+    .flatMap(([key, value]) => Array.isArray(value) ? value.map((item) => [key, item]) : [[key, value]])
+    .map(([key, value]) => `${key}: ${String(value)}`)
+    .join('\n')
+}
+
+function nativeHttpRequest(url, { method = 'HEAD', timeoutMs = 20_000, signal } = {}) {
+  return new Promise((resolve) => {
+    const parsed = new URL(url)
+    const transport = parsed.protocol === 'https:' ? https : http
+    const request = transport.request({
+      method,
+      protocol: parsed.protocol,
+      hostname: parsed.hostname,
+      port: parsed.port || undefined,
+      path: `${parsed.pathname}${parsed.search}`,
+      rejectUnauthorized: false,
+      timeout: timeoutMs,
+      headers: {
+        'user-agent': 'nis2-guardian-runtime',
+      },
+    }, (response) => {
+      let body = ''
+      response.setEncoding('utf8')
+      response.on('data', (chunk) => {
+        body += chunk
+      })
+      response.on('end', () => {
+        resolve({
+          ok: Number(response.statusCode || 0) < 500,
+          statusCode: Number(response.statusCode || 0),
+          headers: response.headers,
+          body,
+          stdout: rawHeadersFromObject(response.headers),
+          stderr: '',
+        })
+      })
+    })
+
+    const abort = () => {
+      request.destroy(new Error('Aborted'))
+      resolve({ ok: false, aborted: true, stdout: '', stderr: 'Request aborted.' })
+    }
+
+    request.on('timeout', () => {
+      request.destroy(new Error('Timed out'))
+      resolve({ ok: false, timedOut: true, stdout: '', stderr: 'Request timed out.' })
+    })
+    request.on('error', (error) => {
+      resolve({ ok: false, stdout: '', stderr: error.message, error })
+    })
+    if (signal) {
+      if (signal.aborted) {
+        abort()
+        return
+      }
+      signal.addEventListener('abort', abort, { once: true })
+    }
+    request.end()
+  })
+}
+
+function inspectTlsNative(host, port, { timeoutMs = 20_000, signal } = {}) {
+  return new Promise((resolve) => {
+    const socket = tls.connect({
+      host,
+      port,
+      servername: host,
+      rejectUnauthorized: false,
+    })
+
+    let settled = false
+    const finish = (payload) => {
+      if (settled) return
+      settled = true
+      socket.destroy()
+      resolve(payload)
+    }
+
+    const timer = setTimeout(() => {
+      finish({ ok: false, timedOut: true, authorizationError: 'TLS handshake timed out.' })
+    }, timeoutMs)
+
+    const abort = () => {
+      clearTimeout(timer)
+      finish({ ok: false, aborted: true, authorizationError: 'TLS handshake aborted.' })
+    }
+
+    socket.once('secureConnect', () => {
+      clearTimeout(timer)
+      const certificate = socket.getPeerCertificate(true)
+      finish({
+        ok: true,
+        authorized: socket.authorized,
+        authorizationError: socket.authorizationError || null,
+        certificate,
+      })
+    })
+    socket.once('error', (error) => {
+      clearTimeout(timer)
+      finish({ ok: false, authorizationError: error.message, error })
+    })
+
+    if (signal) {
+      if (signal.aborted) {
+        abort()
+        return
+      }
+      signal.addEventListener('abort', abort, { once: true })
+    }
+  })
+}
+
+function summarizeTlsNative(result, host, port) {
+  if (!result || result.authorized) {
+    return []
+  }
+
+  return [
+    makeFinding({
+      title: 'TLS certificate validation issue',
+      asset: host,
+      port: `${port}/tcp`,
+      severity: 'High',
+      summary: result.authorizationError
+        ? `TLS validation on ${host}:${port} reported: ${result.authorizationError}.`
+        : `TLS validation on ${host}:${port} reported a certificate problem.`,
+      remediation: 'Replace the certificate with a trusted chain and validate expiry during deployment.',
+    }),
+  ]
+}
+
+async function runNiktoFallback(url, host, port, signal) {
+  const findings = []
+  const probePaths = [
+    '/robots.txt',
+    '/server-status',
+    '/.git/HEAD',
+    '/.env',
+    '/phpinfo.php',
+  ]
+
+  for (const candidatePath of probePaths) {
+    if (signal?.aborted) {
+      return findings
+    }
+    const probe = await nativeHttpRequest(new URL(candidatePath, url).toString(), {
+      method: 'GET',
+      timeoutMs: 10_000,
+      signal,
+    })
+    if (!probe.ok || !probe.statusCode || [401, 403, 404].includes(probe.statusCode)) {
+      continue
+    }
+
+    findings.push(
+      makeFinding({
+        title: 'Web server exposure',
+        asset: host,
+        port: `${port}/tcp`,
+        severity: candidatePath === '/.env' || candidatePath === '/.git/HEAD' ? 'High' : 'Medium',
+        summary: `${candidatePath} returned HTTP ${probe.statusCode} on ${url}.`,
+        remediation: 'Review the exposed resource and restrict access or remove it from the public surface.',
+      }),
+    )
+  }
+
+  return findings
 }
 
 function parsePortList(rawPorts) {
@@ -279,6 +449,10 @@ function weightedScore(findings) {
 
 export async function runScan(scope, profile, targetName, options = {}) {
   const { signal } = options
+  const hasCurl = commandExists('curl')
+  const hasNuclei = commandExists('nuclei')
+  const hasNikto = commandExists('nikto')
+  const hasOpenSsl = commandExists('openssl')
   const targets = scopeTargets(scope)
   const explicitPortsFromScope = [...new Set(targets.flatMap((entry) => entry.ports || []))]
   const explicitPortsFromOptions = String(options.ports || '')
@@ -327,7 +501,9 @@ export async function runScan(scope, profile, targetName, options = {}) {
       const url = `${protocol}://${host.address}:${portEntry.port}`
 
       if (isHttpLike(portEntry.port, portEntry.service)) {
-        const curl = await runProcess('curl', ['-skI', '--max-time', '12', url], { timeoutMs: 20_000, signal })
+        const curl = hasCurl
+          ? await runProcess('curl', ['-skI', '--max-time', '12', url], { timeoutMs: 20_000, signal })
+          : await nativeHttpRequest(url, { method: 'HEAD', timeoutMs: 20_000, signal })
         if (curl.aborted) {
           throw new Error('Scan stopped')
         }
@@ -335,7 +511,7 @@ export async function runScan(scope, profile, targetName, options = {}) {
           findings.push(...summarizeHeaders(url, curl.stdout, host.address, portEntry.port))
         }
 
-        if (profile !== 'Quick') {
+        if (profile !== 'Quick' && hasNuclei) {
           const nuclei = await runProcess('nuclei', ['-u', url, '-silent', '-jsonl', '-severity', 'low,medium,high,critical'], {
             timeoutMs: profile === 'Deep' ? 300_000 : 120_000,
             signal,
@@ -349,27 +525,39 @@ export async function runScan(scope, profile, targetName, options = {}) {
         }
 
         if (profile === 'Deep') {
-          const nikto = await runProcess('nikto', ['-h', url, '-nointeractive'], { timeoutMs: 180_000, signal })
-          if (nikto.aborted) {
-            throw new Error('Scan stopped')
-          }
-          if (nikto.stdout) {
-            findings.push(...summarizeNikto(nikto.stdout, host.address, portEntry.port))
+          if (hasNikto) {
+            const nikto = await runProcess('nikto', ['-h', url, '-nointeractive'], { timeoutMs: 180_000, signal })
+            if (nikto.aborted) {
+              throw new Error('Scan stopped')
+            }
+            if (nikto.stdout) {
+              findings.push(...summarizeNikto(nikto.stdout, host.address, portEntry.port))
+            }
+          } else {
+            findings.push(...await runNiktoFallback(url, host.address, portEntry.port, signal))
           }
         }
       }
 
       if (isTlsLike(portEntry.port, portEntry.service)) {
-        const openssl = await runProcess(
-          'openssl',
-          ['s_client', '-connect', `${host.address}:${portEntry.port}`, '-servername', host.address, '-brief', '-ign_eof'],
-          { timeoutMs: 20_000, signal },
-        )
-        if (openssl.aborted) {
-          throw new Error('Scan stopped')
-        }
-        if (openssl.stdout || openssl.stderr) {
-          findings.push(...summarizeTls(`${openssl.stdout}\n${openssl.stderr}`, host.address, portEntry.port))
+        if (hasOpenSsl) {
+          const openssl = await runProcess(
+            'openssl',
+            ['s_client', '-connect', `${host.address}:${portEntry.port}`, '-servername', host.address, '-brief', '-ign_eof'],
+            { timeoutMs: 20_000, signal },
+          )
+          if (openssl.aborted) {
+            throw new Error('Scan stopped')
+          }
+          if (openssl.stdout || openssl.stderr) {
+            findings.push(...summarizeTls(`${openssl.stdout}\n${openssl.stderr}`, host.address, portEntry.port))
+          }
+        } else {
+          const tlsResult = await inspectTlsNative(host.address, portEntry.port, { timeoutMs: 20_000, signal })
+          if (tlsResult.aborted) {
+            throw new Error('Scan stopped')
+          }
+          findings.push(...summarizeTlsNative(tlsResult, host.address, portEntry.port))
         }
       }
     }

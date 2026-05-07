@@ -17,7 +17,9 @@ const checkOnly = process.argv.includes('--check-only')
 const updateMode = process.argv.includes('--update')
 const jsonMode = process.argv.includes('--json')
 
-const requiredTools = ['nmap', 'curl', 'openssl', 'nuclei', 'nikto']
+const requiredTools = process.platform === 'win32'
+  ? ['nmap', 'nuclei']
+  : ['nmap', 'curl', 'openssl', 'nuclei', 'nikto']
 
 const packageManagers = {
   linux: [
