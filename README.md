@@ -4,6 +4,8 @@ Desktop runtime and local scanning console for NIS2 Guardian.
 
 This repository contains the Electron app, the React UI, and the local runtime that performs host discovery, HTTP/TLS checks, scheduled scans, and export workflows on the operator machine.
 
+![NIS2 Guardian overview](presentation-assets/screens/overview.png)
+
 ## Stack
 
 - Electron
