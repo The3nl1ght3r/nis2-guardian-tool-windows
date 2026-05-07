@@ -1,7 +1,7 @@
 import { app, BrowserWindow, Menu, Tray, dialog, ipcMain, nativeImage, screen, shell } from 'electron'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { installAutostartService } from '../scripts/install-autostart.mjs'
 import { ensureRuntimeDependencies } from '../scripts/install-runtime-deps.mjs'
@@ -9,18 +9,35 @@ import { startRuntimeServer } from '../runtime/server.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const rootDir = path.resolve(__dirname, '..')
+
+// Older Intel/Mesa stacks can leave Electron alive in the background without a visible window.
+app.disableHardwareAcceleration()
+app.commandLine.appendSwitch('disable-gpu')
+
+const distCandidates = [
+  path.join(rootDir, 'dist-build-codex'),
+  path.join(rootDir, 'dist-build-local'),
+  path.join(rootDir, 'dist-build-menu'),
+  path.join(rootDir, 'dist-build-user'),
+  path.join(rootDir, 'dist-build'),
+]
 const distDir =
   process.env.NIS2_GUARDIAN_DIST_DIR ??
-  (!app.isPackaged && existsSync(path.join(rootDir, 'dist-build-user', 'index.html'))
-    ? path.join(rootDir, 'dist-build-user')
-    : path.join(rootDir, 'dist-build'))
+  distCandidates.find((candidate) => existsSync(path.join(candidate, 'index.html'))) ??
+  distCandidates[0]
 let runtimePort = Number(process.env.NIS2_GUARDIAN_PORT || 8787)
 
 let mainWindow = null
 let tray = null
 let embeddedRuntimeStarted = false
 const backgroundServiceMode = process.argv.includes('--guardian-background-service')
+const startHiddenMode = process.argv.includes('--guardian-start-hidden')
 const appIconPath = path.join(rootDir, 'public', 'nis2-guardian-icon.png')
+const gotSingleInstanceLock = app.requestSingleInstanceLock()
+
+if (!gotSingleInstanceLock) {
+  app.quit()
+}
 
 ipcMain.handle('guardian:export-pdf', async (_event, payload = {}) => {
   const html = typeof payload.html === 'string' ? payload.html : ''
@@ -83,6 +100,21 @@ function runtimeHomeDir() {
 
 function desktopStateFile() {
   return path.join(runtimeHomeDir(), 'desktop-state.json')
+}
+
+function mainProcessLogFile() {
+  return path.join(app.getPath('userData'), 'main-process-errors.log')
+}
+
+async function logMainProcessError(kind, error) {
+  const message = error instanceof Error ? error.stack || error.message : String(error)
+  const entry = `[${new Date().toISOString()}] ${kind}\n${message}\n\n`
+  try {
+    await mkdir(path.dirname(mainProcessLogFile()), { recursive: true })
+    await appendFile(mainProcessLogFile(), entry, 'utf8')
+  } catch {
+    // Avoid crashing while trying to record startup failures.
+  }
 }
 
 async function readDesktopState() {
@@ -210,6 +242,7 @@ function createTray() {
           void createWindow()
           return
         }
+        void mainWindow.loadURL(runtimeUrl()).catch(() => null)
         mainWindow.show()
         mainWindow.maximize()
         mainWindow.focus()
@@ -239,6 +272,7 @@ function createTray() {
       void createWindow()
       return
     }
+    void mainWindow.loadURL(runtimeUrl()).catch(() => null)
     mainWindow.show()
     mainWindow.maximize()
     mainWindow.focus()
@@ -299,11 +333,44 @@ async function createWindow() {
     }
   })
 
-  await mainWindow.loadURL(runtimeUrl())
+  let windowShown = false
+  const showMainWindow = () => {
+    if (!mainWindow || windowShown || startHiddenMode) {
+      return
+    }
+    windowShown = true
+    mainWindow.maximize()
+    mainWindow.show()
+    mainWindow.focus()
+  }
+
   mainWindow.once('ready-to-show', () => {
-    mainWindow?.maximize()
-    mainWindow?.show()
+    showMainWindow()
   })
+
+  mainWindow.webContents.once('did-finish-load', () => {
+    setTimeout(() => {
+      showMainWindow()
+    }, 150)
+  })
+
+  mainWindow.webContents.once('did-fail-load', () => {
+    showMainWindow()
+  })
+
+  setTimeout(() => {
+    showMainWindow()
+  }, 2000)
+
+  void mainWindow.loadURL(runtimeUrl()).catch(() => {
+    showMainWindow()
+  })
+
+  if (startHiddenMode) {
+    mainWindow.webContents.once('did-finish-load', () => {
+      mainWindow?.hide()
+    })
+  }
 
   mainWindow.on('close', (event) => {
     if (!app.isQuiting) {
@@ -337,8 +404,23 @@ app.on('activate', () => {
     void createWindow()
     return
   }
+  void mainWindow?.loadURL(runtimeUrl()).catch(() => null)
   mainWindow?.show()
   mainWindow?.maximize()
+})
+
+app.on('second-instance', () => {
+  if (!mainWindow) {
+    void createWindow()
+    return
+  }
+  if (mainWindow.isMinimized()) {
+    mainWindow.restore()
+  }
+  void mainWindow.loadURL(runtimeUrl()).catch(() => null)
+  mainWindow.show()
+  mainWindow.maximize()
+  mainWindow.focus()
 })
 
 app.on('window-all-closed', () => {
@@ -349,4 +431,12 @@ process.on('SIGTERM', () => {
   if (embeddedRuntimeStarted) {
     process.exit(0)
   }
+})
+
+process.on('uncaughtException', (error) => {
+  void logMainProcessError('uncaughtException', error)
+})
+
+process.on('unhandledRejection', (reason) => {
+  void logMainProcessError('unhandledRejection', reason)
 })

@@ -1,21 +1,39 @@
 import { createServer } from 'node:http'
 import { mkdir, readFile, stat, writeFile } from 'node:fs/promises'
+import { existsSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawn } from 'node:child_process'
 import { runScan } from './scanner.mjs'
 import { normalizeThreatIntelState, normalizeWatchlistEntries, refreshThreatIntel, shouldRefreshThreatIntel } from './threat-intel.mjs'
+import { normalizeCredentialSurveillanceState, normalizeWatchTerms, refreshCredentialSurveillance, shouldRefreshCredentialSurveillance } from './credential-surveillance.mjs'
+import { ensureTorService } from './tor-service.mjs'
 import { readVersionState } from '../scripts/versioning.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const rootDir = path.resolve(__dirname, '..')
-let distDir = process.env.NIS2_GUARDIAN_DIST_DIR || path.join(rootDir, 'dist-build')
+function resolvePreferredDistDir(candidate) {
+  const preferred = path.join(rootDir, 'dist-build-codex')
+  const local = path.join(rootDir, 'dist-build-local')
+  if (existsSync(path.join(preferred, 'index.html'))) {
+    return preferred
+  }
+  if (candidate && existsSync(path.join(candidate, 'index.html'))) {
+    return candidate
+  }
+  if (existsSync(path.join(local, 'index.html'))) {
+    return local
+  }
+  return path.join(rootDir, 'dist-build')
+}
+
+let distDir = resolvePreferredDistDir(process.env.NIS2_GUARDIAN_DIST_DIR)
 let dataDir = path.join(process.env.NIS2_GUARDIAN_HOME || rootDir, 'runtime-data')
 let stateFile = path.join(dataDir, 'state.json')
 let port = Number(process.env.NIS2_GUARDIAN_PORT || 8787)
 
 const targetsSeed = [
-  { id: 1, name: 'Public Perimeter', scope: '10.24.0.0/24', ports: '', profile: 'Balanced', schedule: 'Monthly', lastRun: '2026-04-15 03:08', risk: 71, findings: 14 },
+  { id: 1, name: 'www.pno.systems', scope: 'www.pno.systems', ports: '', profile: 'Balanced', schedule: 'Monthly', lastRun: '2026-04-27 16:10', risk: 76, findings: 5 },
   { id: 2, name: 'Payment APIs', scope: '172.16.44.18, 172.16.44.19', ports: '443, 8443', profile: 'Deep', schedule: 'Monthly', lastRun: '2026-04-10 01:42', risk: 58, findings: 9 },
   { id: 3, name: 'Branch West', scope: '192.168.40.0/24', ports: '', profile: 'Quick', schedule: 'On-demand', lastRun: '2026-04-14 05:11', risk: 84, findings: 5 },
 ]
@@ -83,6 +101,7 @@ let state = {
   runs: runsSeed,
   schedules: [],
   threatIntel: normalizeThreatIntelState(),
+  credentialSurveillance: normalizeCredentialSurveillanceState(),
 }
 const anonymousAuthSession = {
   status: 'anonymous',
@@ -98,12 +117,14 @@ let toolUpdateInProgress = false
 let serverInstance = null
 let schedulerInterval = null
 let threatIntelInterval = null
+let credentialSurveillanceInterval = null
 
 const jobs = new Map()
 const jobControllers = new Map()
 const latestByTarget = new Map()
 const fixedArchive = new Map()
 let persistQueue = Promise.resolve()
+const demoCredentialTerms = new Set(['www.example.com', 'www.google.com'])
 
 function json(res, status, payload) {
   res.writeHead(status, { 'content-type': 'application/json; charset=utf-8' })
@@ -129,6 +150,7 @@ function responseState() {
     jobs: [...jobs.values()].sort((left, right) => right.id - left.id),
     schedules: state.schedules.sort((left, right) => right.id - left.id),
     threatIntel: state.threatIntel,
+    credentialSurveillance: state.credentialSurveillance,
     version: runtimeVersion,
     auth: publicAuthSession(),
   }
@@ -136,6 +158,148 @@ function responseState() {
 
 function nowIso() {
   return new Date().toISOString()
+}
+
+function tokenizeTargetValues(target) {
+  return [
+    target?.name,
+    target?.projectTitle,
+    target?.payment,
+    target?.ip,
+    target?.scope,
+  ]
+    .flatMap((value) => String(value || '').split(/[,\s/]+/))
+    .map((value) => value.trim().toLowerCase())
+    .filter(Boolean)
+}
+
+const GENERIC_TARGET_TOKENS = new Set([
+  'www',
+  'api',
+  'app',
+  'dev',
+  'prod',
+  'stage',
+  'staging',
+  'mail',
+  'web',
+  'auth',
+  'admin',
+  'portal',
+  'secure',
+  'cloud',
+  'corp',
+  'internal',
+  'external',
+  'public',
+  'private',
+  'payment',
+  'payments',
+  'test',
+  'demo',
+  'no',
+  'yes',
+])
+
+function expandHostTerms(term) {
+  const normalized = String(term || '').trim().toLowerCase()
+  if (!normalized) {
+    return []
+  }
+
+  const variants = new Set([normalized])
+  const withoutProtocol = normalized.replace(/^https?:\/\//, '')
+  const withoutWww = withoutProtocol.replace(/^www\./, '')
+  variants.add(withoutProtocol)
+  variants.add(withoutWww)
+
+  if (withoutWww.includes('@')) {
+    const [localPart, domain] = withoutWww.split('@')
+    if (localPart) {
+      variants.add(localPart)
+    }
+    if (domain) {
+      variants.add(domain)
+      variants.add(domain.replace(/^www\./, ''))
+      if (domain.includes('.')) {
+        const rootToken = domain.split('.')[0]
+        if (rootToken && rootToken.length >= 4 && !GENERIC_TARGET_TOKENS.has(rootToken)) {
+          variants.add(rootToken)
+        }
+      }
+    }
+    return [...variants]
+  }
+
+  if (withoutWww.includes('.')) {
+    const hostParts = withoutWww.split('.')
+    if (hostParts[0] && hostParts[0].length >= 4 && !GENERIC_TARGET_TOKENS.has(hostParts[0])) {
+      variants.add(hostParts[0])
+    }
+  }
+
+  return [...variants]
+}
+
+function tokenizeThreatTargetValues(target) {
+  return [target?.ip, target?.scope]
+    .flatMap((value) => String(value || '').split(/[,\s/]+/))
+    .map((value) => value.trim().toLowerCase())
+    .filter((value) => value && !GENERIC_TARGET_TOKENS.has(value))
+}
+
+function deriveThreatIntelWatchlist(targets) {
+  return normalizeWatchlistEntries(
+    targets.flatMap((target) => tokenizeThreatTargetValues(target).flatMap((term) => expandHostTerms(term))),
+  )
+}
+
+function deriveCredentialWatchlist(existingWatchlist = []) {
+  return normalizeWatchTerms(existingWatchlist).filter((term) => {
+    const lower = term.toLowerCase()
+    if (demoCredentialTerms.has(lower)) {
+      return false
+    }
+    if (lower.includes('@')) {
+      const [, domain] = lower.split('@')
+      return Boolean(domain && domain.includes('.'))
+    }
+    return true
+  })
+}
+
+async function syncIntelWatchlists({
+  refreshThreat = false,
+  refreshCredential = false,
+  forceThreatRefresh = false,
+  forceCredentialRefresh = false,
+} = {}) {
+  const threatWatchlist = deriveThreatIntelWatchlist(state.targets)
+  const credentialWatchlist = deriveCredentialWatchlist(state.credentialSurveillance.watchlist)
+  const threatChanged = JSON.stringify(threatWatchlist) !== JSON.stringify(state.threatIntel.watchlist)
+  const credentialChanged = JSON.stringify(credentialWatchlist) !== JSON.stringify(state.credentialSurveillance.watchlist)
+
+  if (threatChanged) {
+    state.threatIntel = {
+      ...state.threatIntel,
+      watchlist: threatWatchlist,
+    }
+  }
+
+  if (credentialChanged) {
+    state.credentialSurveillance = {
+      ...state.credentialSurveillance,
+      watchlist: credentialWatchlist,
+    }
+  }
+
+  if (refreshThreat && (forceThreatRefresh || threatChanged || shouldRefreshThreatIntel(state.threatIntel))) {
+    state.threatIntel = await refreshThreatIntel(state.threatIntel)
+  }
+
+  if (refreshCredential && (forceCredentialRefresh || credentialChanged || shouldRefreshCredentialSurveillance(state.credentialSurveillance))) {
+    state.credentialSurveillance = await refreshCredentialSurveillance(state.credentialSurveillance)
+  }
 }
 
 function formatShortDate(value) {
@@ -200,6 +364,7 @@ async function persistState() {
       runs: [...jobs.values()],
       schedules: state.schedules,
       threatIntel: state.threatIntel,
+      credentialSurveillance: state.credentialSurveillance,
       auth: authSession,
     }, null, 2))
   })
@@ -411,6 +576,7 @@ async function loadState() {
     state.targets = Array.isArray(parsed.targets) ? parsed.targets : targetsSeed
     state.schedules = Array.isArray(parsed.schedules) ? parsed.schedules : []
     state.threatIntel = normalizeThreatIntelState(parsed.threatIntel)
+    state.credentialSurveillance = normalizeCredentialSurveillanceState(parsed.credentialSurveillance)
     authSession = normalizeStoredAuthSession(parsed.auth)
     const storedRuns = Array.isArray(parsed.runs) ? parsed.runs : runsSeed
     jobs.clear()
@@ -427,6 +593,7 @@ async function loadState() {
       runs: runsSeed,
       schedules: [],
       threatIntel: normalizeThreatIntelState(),
+      credentialSurveillance: normalizeCredentialSurveillanceState(),
     }
     authSession = { ...anonymousAuthSession }
     jobs.clear()
@@ -441,10 +608,8 @@ async function loadState() {
   }
   reconstructLifecycleMaps()
   runtimeVersion = await readVersionState()
-  if (shouldRefreshThreatIntel(state.threatIntel)) {
-    state.threatIntel = await refreshThreatIntel(state.threatIntel)
-    await persistState()
-  }
+  await syncIntelWatchlists({ refreshThreat: true, refreshCredential: true })
+  await persistState()
 }
 
 function triggerToolAutoUpdate() {
@@ -800,6 +965,7 @@ async function requestHandler(req, res) {
       const incomingRuns = Array.isArray(body.runs) ? body.runs : []
       const incomingSchedules = Array.isArray(body.schedules) ? body.schedules : []
       const incomingThreatIntel = normalizeThreatIntelState(body.threatIntel)
+      const incomingCredentialSurveillance = normalizeCredentialSurveillanceState(body.credentialSurveillance)
 
       for (const target of incomingTargets) {
         if (!state.targets.some((existing) => existing.id === target.id)) {
@@ -822,7 +988,15 @@ async function requestHandler(req, res) {
       if (incomingThreatIntel.items.length || incomingThreatIntel.watchlist.length || incomingThreatIntel.lastUpdatedAt) {
         state.threatIntel = incomingThreatIntel
       }
+      if (
+        incomingCredentialSurveillance.items.length
+        || incomingCredentialSurveillance.watchlist.length
+        || incomingCredentialSurveillance.lastUpdatedAt
+      ) {
+        state.credentialSurveillance = incomingCredentialSurveillance
+      }
 
+      await syncIntelWatchlists()
       await persistState()
       reconstructLifecycleMaps()
       return json(res, 200, responseState())
@@ -839,9 +1013,13 @@ async function requestHandler(req, res) {
     return json(res, 200, state.threatIntel)
   }
 
+  if (url.pathname === '/api/credential-surveillance' && req.method === 'GET') {
+    return json(res, 200, state.credentialSurveillance)
+  }
+
   if (url.pathname === '/api/threat-intel/refresh' && req.method === 'POST') {
     try {
-      state.threatIntel = await refreshThreatIntel(state.threatIntel)
+      await syncIntelWatchlists({ refreshThreat: true })
       await persistState()
       return json(res, 200, state.threatIntel)
     } catch (error) {
@@ -857,9 +1035,35 @@ async function requestHandler(req, res) {
         ...state.threatIntel,
         watchlist,
       }
-      state.threatIntel = await refreshThreatIntel(state.threatIntel)
+      await syncIntelWatchlists({ refreshThreat: true })
       await persistState()
       return json(res, 200, state.threatIntel)
+    } catch (error) {
+      return json(res, 400, { error: error instanceof Error ? error.message : String(error) })
+    }
+  }
+
+  if (url.pathname === '/api/credential-surveillance/refresh' && req.method === 'POST') {
+    try {
+      await syncIntelWatchlists({ refreshCredential: true, forceCredentialRefresh: true })
+      await persistState()
+      return json(res, 200, state.credentialSurveillance)
+    } catch (error) {
+      return json(res, 500, { error: error instanceof Error ? error.message : String(error) })
+    }
+  }
+
+  if (url.pathname === '/api/credential-surveillance/watchlist' && req.method === 'POST') {
+    try {
+      const body = await readBody(req)
+      const watchlist = normalizeWatchTerms(body.watchlist)
+      state.credentialSurveillance = {
+        ...state.credentialSurveillance,
+        watchlist,
+      }
+      await syncIntelWatchlists({ refreshCredential: true, forceCredentialRefresh: true })
+      await persistState()
+      return json(res, 200, state.credentialSurveillance)
     } catch (error) {
       return json(res, 400, { error: error instanceof Error ? error.message : String(error) })
     }
@@ -884,6 +1088,7 @@ async function requestHandler(req, res) {
         return json(res, 400, { error: 'Name and scope are required.' })
       }
       state.targets = [target, ...state.targets]
+      await syncIntelWatchlists({ refreshThreat: true, refreshCredential: true })
       await persistState()
       return json(res, 201, { target, targets: state.targets })
     } catch (error) {
@@ -894,6 +1099,7 @@ async function requestHandler(req, res) {
   if (url.pathname === '/api/targets' && req.method === 'DELETE') {
     state.targets = []
     state.schedules = []
+    await syncIntelWatchlists()
     await persistState()
     return json(res, 200, { ok: true })
   }
@@ -902,6 +1108,7 @@ async function requestHandler(req, res) {
     const id = Number(url.pathname.split('/').pop())
     state.targets = state.targets.filter((target) => target.id !== id)
     state.schedules = state.schedules.filter((schedule) => schedule.targetId !== id)
+    await syncIntelWatchlists()
     await persistState()
     return json(res, 200, { ok: true })
   }
@@ -917,7 +1124,7 @@ async function requestHandler(req, res) {
         id: Date.now(),
         targetId: Number(body.targetId),
         profile: body.profile === 'Deep' || body.profile === 'Balanced' ? body.profile : 'Quick',
-        frequency: body.frequency === 'Daily' || body.frequency === 'Weekly' ? body.frequency : 'Once',
+        frequency: body.frequency === 'Daily' || body.frequency === 'Weekly' || body.frequency === 'Monthly' ? body.frequency : 'Once',
         scheduledFor: String(body.scheduledFor || ''),
         enabled: true,
         lastRunAt: null,
@@ -1043,12 +1250,13 @@ export async function startRuntimeServer(options = {}) {
     return serverInstance
   }
 
-  distDir = options.distDir || process.env.NIS2_GUARDIAN_DIST_DIR || path.join(rootDir, 'dist-build')
+  distDir = resolvePreferredDistDir(options.distDir || process.env.NIS2_GUARDIAN_DIST_DIR)
   dataDir = path.join(options.homeDir || process.env.NIS2_GUARDIAN_HOME || rootDir, 'runtime-data')
   stateFile = path.join(dataDir, 'state.json')
   port = Number(options.port || process.env.NIS2_GUARDIAN_PORT || 8787)
 
   await loadState()
+  await ensureTorService({ homeDir: options.homeDir || process.env.NIS2_GUARDIAN_HOME || rootDir }).catch(() => null)
   schedulerInterval = setInterval(() => {
     void runSchedulerPass()
   }, 30_000)
@@ -1058,7 +1266,16 @@ export async function startRuntimeServer(options = {}) {
       return
     }
     void (async () => {
-      state.threatIntel = await refreshThreatIntel(state.threatIntel)
+      await syncIntelWatchlists({ refreshThreat: true })
+      await persistState()
+    })()
+  }, 60 * 60 * 1000)
+  credentialSurveillanceInterval = setInterval(() => {
+    if (!shouldRefreshCredentialSurveillance(state.credentialSurveillance)) {
+      return
+    }
+    void (async () => {
+      await syncIntelWatchlists({ refreshCredential: true })
       await persistState()
     })()
   }, 60 * 60 * 1000)
@@ -1091,6 +1308,10 @@ export async function stopRuntimeServer() {
   if (threatIntelInterval) {
     clearInterval(threatIntelInterval)
     threatIntelInterval = null
+  }
+  if (credentialSurveillanceInterval) {
+    clearInterval(credentialSurveillanceInterval)
+    credentialSurveillanceInterval = null
   }
   await new Promise((resolve, reject) => {
     currentServer.close((error) => {

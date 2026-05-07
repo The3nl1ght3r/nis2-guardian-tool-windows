@@ -10,7 +10,9 @@ lerna-debug.log*
 # Dependencies and build outputs
 node_modules
 dist
+dist-*
 dist-build
+dist-build-*
 dist-build-user
 dist-live
 dist-user
@@ -22,6 +24,10 @@ runtime-data
 !runtime-data/state.json
 !runtime-data/version.json
 .local
+
+# Local Tor runtime files
+tor/data/
+tor/*.log
 
 # Editor files
 .vscode/*

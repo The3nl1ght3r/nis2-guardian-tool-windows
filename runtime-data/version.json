@@ -1,7 +1,7 @@
 {
   "currentVersion": "1.1.0",
   "lastToolUpdateAt": null,
-  "lastToolCheckAt": "2026-04-28T07:33:26.217Z",
+  "lastToolCheckAt": "2026-05-07T09:56:57.110Z",
   "toolVersions": {
     "nmap": "Nmap version 7.94SVN ( https://nmap.org )",
     "curl": "curl 8.8.0 (x86_64-pc-linux-gnu) libcurl/8.8.0 OpenSSL/3.0.18 zlib/1.2.13 brotli/1.0.9 zstd/1.5.4 libidn2/2.3.3 libpsl/0.21.2 libssh2/1.10.0 nghttp2/1.52.0 librtmp/2.3 OpenLDAP/2.5.13",

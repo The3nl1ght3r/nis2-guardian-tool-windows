@@ -1,18 +1,18 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { KineticTitle, SignalTicker, TelemetryRail } from './BrutalistMotion'
 import './App.css'
 
 type Severity = 'Critical' | 'High' | 'Medium' | 'Low'
 type FindingStatus = 'New' | 'Open' | 'Fixed'
-type Profile = 'Quick' | 'Balanced' | 'Deep'
+type Profile = 'Quick' | 'Balanced' | 'Stealth'
 type RunStatus = 'Completed' | 'Running' | 'Queued' | 'Stopped' | 'Failed'
 type PlanTier = 'Free' | 'Premium'
 type SessionStatus = 'anonymous' | 'free' | 'premium'
 type AuthTab = 'login'
-type ModalKind = 'auth' | 'target' | null
+type ModalKind = 'auth' | 'target' | 'start-scan' | 'lifecycle-analytics' | null
 type AuthStep = 'login' | 'request-reset' | 'reset-password'
 type ExportFormat = 'csv' | 'nis2-template'
-type ScheduleFrequency = 'Once' | 'Daily' | 'Weekly'
-type ContactTopic = 'Technical issue' | 'Deployment help' | 'Access problem' | 'Other'
+type ScheduleFrequency = 'Once' | 'Daily' | 'Monthly'
 type ThreatSourceStatus = 'idle' | 'ready' | 'error'
 
 declare global {
@@ -71,6 +71,39 @@ type ThreatIntelState = {
   lastError: string | null
 }
 
+type CredentialSignal = {
+  id: string
+  title: string
+  summary: string
+  link: string
+  source: string
+  sources?: string[]
+  engine?: string
+  severity: Severity
+  exposureType: string
+  matchedTerms: string[]
+  signalType?: string
+  confidence?: 'confirmed' | 'possible' | 'noise'
+  matchedKeywords?: string[]
+  score?: number
+  collectedAt?: string | null
+}
+
+type CredentialSurveillanceState = {
+  watchlist: string[]
+  items: CredentialSignal[]
+  sources: ThreatIntelSource[]
+  summary: {
+    total: number
+    trackedTerms: number
+    matchedTerms: number
+    highSeverity: number
+  }
+  lastUpdatedAt: string | null
+  lastAttemptedAt: string | null
+  lastError: string | null
+}
+
 type Session = {
   status: SessionStatus
   email: string
@@ -83,6 +116,9 @@ type Session = {
 type Target = {
   id: number
   name: string
+  projectTitle: string
+  payment: string
+  ip: string
   scope: string
   ports: string
   profile: Profile
@@ -90,6 +126,7 @@ type Target = {
   lastRun: string
   risk: number
   findings: number
+  runCount?: number
   isCustom?: boolean
 }
 
@@ -97,6 +134,7 @@ type ScanRun = {
   id: number
   target: string
   targetId?: number | null
+  targetLabel?: string
   scope?: string
   ports?: string
   profile: Profile
@@ -107,6 +145,7 @@ type ScanRun = {
   newCount: number
   fixedCount: number
   reopenedCount: number
+  runCount?: number
   findings?: Finding[]
 }
 
@@ -121,8 +160,16 @@ type ScheduledScan = {
   lastStatus: 'Scheduled' | 'Queued' | 'Completed' | 'Failed' | 'Stopped' | 'Target removed'
 }
 
+type ScheduleQueueEntry = {
+  kind: 'explicit' | 'derived'
+  schedule: ScheduledScan
+  target: Target | null
+  targetName: string
+}
+
 type Finding = {
   id: number
+  targetId?: number | null
   title: string
   asset: string
   port: string
@@ -135,16 +182,16 @@ type Finding = {
 }
 
 const targetsSeed: Target[] = [
-  { id: 1, name: 'Public Perimeter', scope: '10.24.0.0/24', ports: '', profile: 'Balanced', schedule: 'Monthly', lastRun: '2026-04-15 03:08', risk: 71, findings: 14 },
-  { id: 2, name: 'Payment APIs', scope: '172.16.44.18, 172.16.44.19', ports: '443, 8443', profile: 'Deep', schedule: 'Monthly', lastRun: '2026-04-10 01:42', risk: 58, findings: 9 },
-  { id: 3, name: 'Branch West', scope: '192.168.40.0/24', ports: '', profile: 'Quick', schedule: 'On-demand', lastRun: '2026-04-14 05:11', risk: 84, findings: 5 },
+  { id: 1, name: 'Public Perimeter', projectTitle: 'Public Perimeter', payment: 'No', ip: 'www.pno.systems', scope: 'www.pno.systems', ports: '', profile: 'Balanced', schedule: 'Monthly', lastRun: '2026-04-27 16:10', risk: 76, findings: 5, runCount: 6 },
+  { id: 2, name: 'Payment APIs', projectTitle: 'Payment APIs', payment: 'Yes', ip: '172.16.44.18, 172.16.44.19', scope: '172.16.44.18, 172.16.44.19', ports: '443, 8443', profile: 'Stealth', schedule: 'Monthly', lastRun: '2026-04-10 01:42', risk: 58, findings: 9, runCount: 4 },
+  { id: 3, name: 'Branch West', projectTitle: 'Branch West', payment: 'No', ip: '192.168.40.0/24', scope: '192.168.40.0/24', ports: '', profile: 'Quick', schedule: 'Daily', lastRun: '2026-04-14 05:11', risk: 84, findings: 5, runCount: 3 },
 ]
 
 const runsSeed: ScanRun[] = [
-  { id: 301, target: 'Public Perimeter', profile: 'Balanced', startedAt: '2026-04-15 03:08', duration: '18m', status: 'Completed', score: 71, newCount: 3, fixedCount: 8, reopenedCount: 1 },
-  { id: 302, target: 'Payment APIs', profile: 'Deep', startedAt: '2026-04-10 01:42', duration: '31m', status: 'Completed', score: 58, newCount: 4, fixedCount: 2, reopenedCount: 0 },
-  { id: 303, target: 'Branch West', profile: 'Quick', startedAt: '2026-04-16 06:00', duration: 'Pending', status: 'Queued', score: 84, newCount: 1, fixedCount: 5, reopenedCount: 0 },
-  { id: 304, target: 'DMZ Extensions', profile: 'Balanced', startedAt: '2026-04-16 10:12', duration: '12m', status: 'Running', score: 76, newCount: 0, fixedCount: 3, reopenedCount: 0 },
+  { id: 301, target: 'Public Perimeter', targetId: 1, targetLabel: 'Public Perimeter', profile: 'Balanced', startedAt: '2026-04-15 03:08', duration: '18m', status: 'Completed', score: 71, newCount: 3, fixedCount: 8, reopenedCount: 1, runCount: 6 },
+  { id: 302, target: 'Payment APIs', targetId: 2, targetLabel: 'Payment APIs', profile: 'Stealth', startedAt: '2026-04-10 01:42', duration: '31m', status: 'Completed', score: 58, newCount: 4, fixedCount: 2, reopenedCount: 0, runCount: 4 },
+  { id: 303, target: 'Branch West', targetId: 3, targetLabel: 'Branch West', profile: 'Quick', startedAt: '2026-04-16 06:00', duration: 'Pending', status: 'Queued', score: 84, newCount: 1, fixedCount: 5, reopenedCount: 0, runCount: 3 },
+  { id: 304, target: 'DMZ Extensions', targetLabel: 'DMZ Extensions', profile: 'Balanced', startedAt: '2026-04-16 10:12', duration: '12m', status: 'Running', score: 76, newCount: 0, fixedCount: 3, reopenedCount: 0, runCount: 2 },
 ]
 
 const findingsSeed: Finding[] = [
@@ -198,7 +245,19 @@ const findingsSeed: Finding[] = [
   },
 ]
 
-const navItems = ['Overview', 'Targets', 'Scans', 'Vulnerabilities', 'Threat Intel', 'Schedule', 'Reports', 'Settings', 'Support'] as const
+const navItems = ['Overview', 'Targets', 'Scans', 'Vulnerabilities', 'Threat Intel', 'Leak Watch', 'Schedule', 'Reports', 'Settings'] as const
+
+const navCodes: Record<(typeof navItems)[number], string> = {
+  Overview: 'OVR',
+  Targets: 'TGT',
+  Scans: 'SCN',
+  Vulnerabilities: 'VUL',
+  'Threat Intel': 'THR',
+  'Leak Watch': 'LEK',
+  Schedule: 'SCH',
+  Reports: 'RPT',
+  Settings: 'SET',
+}
 
 const threatIntelSeed: ThreatIntelState = {
   watchlist: [],
@@ -214,6 +273,23 @@ const threatIntelSeed: ThreatIntelState = {
     critical: 0,
     high: 0,
     watchlistMatches: 0,
+  },
+  lastUpdatedAt: null,
+  lastAttemptedAt: null,
+  lastError: null,
+}
+
+const credentialSurveillanceSeed: CredentialSurveillanceState = {
+  watchlist: [],
+  items: [],
+  sources: [
+    { key: 'dark-web-credential-watch', label: 'Credential Surveillance', status: 'idle', detail: 'Add monitored terms to begin.', lastUpdatedAt: null },
+  ],
+  summary: {
+    total: 0,
+    trackedTerms: 0,
+    matchedTerms: 0,
+    highSeverity: 0,
   },
   lastUpdatedAt: null,
   lastAttemptedAt: null,
@@ -261,9 +337,6 @@ async function parseJsonResponse(response: Response) {
   const raw = await response.text()
 
   if (!contentType.includes('application/json')) {
-    if (raw.trim().startsWith('<!doctype') || raw.trim().startsWith('<html')) {
-      throw new Error('The desktop app is connected to an older runtime instance. Restart NIS2 Guardian to load the updated backend.')
-    }
     throw new Error('The runtime returned a non-JSON response.')
   }
 
@@ -272,10 +345,6 @@ async function parseJsonResponse(response: Response) {
   } catch {
     throw new Error('The runtime returned invalid JSON.')
   }
-}
-
-function isValidEmail(value: string) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
 }
 
 function normalizePlan(value: unknown): PlanTier | null {
@@ -359,6 +428,143 @@ function formatDateTimeLocalInput(value: string | null) {
   const hours = `${date.getHours()}`.padStart(2, '0')
   const minutes = `${date.getMinutes()}`.padStart(2, '0')
   return `${year}-${month}-${day}T${hours}:${minutes}`
+}
+
+function normalizeProfile(value: unknown): Profile {
+  if (value === 'Quick' || value === 'Balanced' || value === 'Stealth') {
+    return value
+  }
+  if (value === 'Deep') {
+    return 'Stealth'
+  }
+  return 'Balanced'
+}
+
+function normalizeFrequency(value: unknown): ScheduleFrequency {
+  if (value === 'Once' || value === 'Daily' || value === 'Monthly') {
+    return value
+  }
+  if (value === 'Weekly') {
+    return 'Monthly'
+  }
+  return 'Once'
+}
+
+function countRunsForTarget(runs: ScanRun[], targetId: number) {
+  return runs.filter((run) => run.targetId === targetId).length
+}
+
+function hydrateTargets(incoming: Target[], existing: Target[] = [], runs: ScanRun[] = []) {
+  return incoming.map((target) => {
+    const current = existing.find((item) => item.id === target.id)
+    const runCount = countRunsForTarget(runs, target.id)
+    const projectTitle = current?.projectTitle ?? target.projectTitle ?? target.name
+    const payment = current?.payment ?? target.payment ?? (/payment|billing|checkout/i.test(target.name) ? 'Yes' : 'No')
+    const ip = current?.ip ?? target.ip ?? target.scope
+    return {
+      ...target,
+      projectTitle,
+      payment,
+      ip,
+      name: target.name || projectTitle,
+      scope: target.scope || ip,
+      profile: normalizeProfile(target.profile),
+      schedule: current?.schedule ?? target.schedule ?? 'Once',
+      runCount: runCount || current?.runCount || target.runCount || 0,
+    }
+  })
+}
+
+function hydrateRuns(incoming: ScanRun[], existing: ScanRun[] = [], targets: Target[] = []) {
+  return incoming.map((run) => {
+    const current = existing.find((item) => item.id === run.id)
+    const target = (typeof run.targetId === 'number' ? targets.find((item) => item.id === run.targetId) : undefined)
+      ?? targets.find((item) => item.name === run.target)
+    return {
+      ...run,
+      profile: normalizeProfile(run.profile),
+      targetId: typeof run.targetId === 'number' ? run.targetId : target?.id ?? current?.targetId ?? null,
+      targetLabel: target?.projectTitle ?? current?.targetLabel ?? run.target,
+      runCount: current?.runCount ?? target?.runCount ?? run.runCount ?? 0,
+    }
+  })
+}
+
+function hydrateSchedules(incoming: ScheduledScan[], existing: ScheduledScan[] = []) {
+  return incoming.map((schedule) => {
+    const current = existing.find((item) => item.id === schedule.id)
+    return {
+      ...schedule,
+      profile: normalizeProfile(schedule.profile),
+      frequency: normalizeFrequency(schedule.frequency),
+      lastStatus: schedule.lastStatus ?? current?.lastStatus ?? 'Scheduled',
+    }
+  })
+}
+
+function targetMatchesThreat(target: Target, item: ThreatIntelItem) {
+  const targetTerms = [...new Set(
+    [target.ip, target.scope]
+      .flatMap((value) => String(value || '').toLowerCase().split(/[,\s/]+/))
+      .map((value) => value.trim())
+      .filter(Boolean)
+      .flatMap((value) => {
+        const variants = new Set([value, value.replace(/^www\./, '')])
+        if (value.includes('.')) {
+          const rootToken = value.split('.')[0]
+          if (rootToken.length >= 4) {
+            variants.add(rootToken)
+          }
+        }
+        return [...variants]
+      }),
+  )]
+  const matchedWatchlist = item.matchedWatchlist ?? []
+
+  return matchedWatchlist.some((term) => targetTerms.includes(term.toLowerCase()))
+}
+
+function completedRunsForTarget(runs: ScanRun[], target: Target | null) {
+  if (!target) {
+    return []
+  }
+
+  return [...runs]
+    .filter((run) => run.status === 'Completed' && (
+      (typeof run.targetId === 'number' && run.targetId === target.id)
+      || run.target === target.name
+      || run.target === target.projectTitle
+    ))
+    .sort((left, right) => new Date(left.startedAt).getTime() - new Date(right.startedAt).getTime())
+}
+
+function findingStatusCount(findings: Finding[], status: FindingStatus) {
+  return findings.filter((finding) => finding.status === status).length
+}
+
+function findingSeverityCount(findings: Finding[], severity: Severity) {
+  return findings.filter((finding) => finding.severity === severity).length
+}
+
+function buildLinePoints(values: number[], width = 520, height = 170, padding = 18) {
+  if (!values.length) {
+    return ''
+  }
+
+  if (values.length === 1) {
+    const y = height - padding
+    return `${padding},${y} ${width - padding},${y}`
+  }
+
+  const maxValue = Math.max(1, ...values)
+  const usableWidth = width - padding * 2
+  const usableHeight = height - padding * 2
+
+  return values.map((value, index) => {
+    const x = padding + (usableWidth * index) / (values.length - 1)
+    const y = height - padding - (value / maxValue) * usableHeight
+    return `${x},${y}`
+  }).join(' ')
 }
 
 function parseDateTimeLocalInput(value: string) {
@@ -595,7 +801,7 @@ function percentFromProgress(progress: number) {
 }
 
 function estimatedScanDurationMs(profile: Profile) {
-  if (profile === 'Deep') return 31 * 60 * 1000
+  if (profile === 'Stealth') return 31 * 60 * 1000
   if (profile === 'Balanced') return 18 * 60 * 1000
   return 9 * 60 * 1000
 }
@@ -604,65 +810,23 @@ function runOptionLabel(run: ScanRun) {
   return `${run.target} · ${run.startedAt} · ${run.status}`
 }
 
-function scheduleDateValue(value: string) {
-  if (typeof value !== 'string' || !value.includes('T')) {
-    return ''
-  }
-  return value.slice(0, 10)
+function defaultScheduledForInput() {
+  return formatDateTimeLocalInput(new Date(Date.now() + 60 * 60 * 1000).toISOString())
 }
 
-function scheduleTimeValue(value: string) {
-  if (typeof value !== 'string' || !value.includes('T')) {
-    return '09:00'
-  }
-  return value.slice(11, 16)
-}
-
-function buildScheduleDateTime(dateValue: string, timeValue: string) {
-  if (!dateValue) {
-    return ''
-  }
-  return `${dateValue}T${timeValue || '09:00'}`
-}
-
-function scheduleDateLabel(value: string) {
-  const date = new Date(`${value}T12:00:00`)
-  if (Number.isNaN(date.getTime())) {
-    return value
-  }
-
-  return new Intl.DateTimeFormat('en-GB', {
-    weekday: 'short',
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  }).format(date)
+function navSerial(index: number) {
+  return `${index + 1}`.padStart(2, '0')
 }
 
 function Logo() {
   return (
     <div className="brand-lockup">
       <div className="brand-mark" aria-hidden="true">
-        <svg className="brand-mark-svg" viewBox="0 0 128 128" role="img" aria-hidden="true">
-          <circle cx="64" cy="64" r="45" className="brand-ring brand-ring-outer" />
-          <path
-            className="brand-eye-outline"
-            d="M64 36C44 36 28.5 51 20 64c8.5 13 24 28 44 28s35.5-15 44-28c-8.5-13-24-28-44-28Z"
-          />
-          <path
-            className="brand-eye-fill"
-            d="M64 42c-15.4 0-27.9 11-35.7 22 7.8 11 20.3 22 35.7 22s27.9-11 35.7-22C91.9 53 79.4 42 64 42Z"
-          />
-          <path
-            className="brand-core-shape"
-            d="M64 48 78 56v16c0 10.2-8.2 18.1-14 21.1C58.2 90.1 50 82.2 50 72V56l14-8Z"
-          />
-          <path className="brand-core-cut" d="M64 58 69 61v10l-5 3-5-3V61l5-3Z" />
-        </svg>
+        <img className="brand-mark-image" src="/nis2-guardian-icon.svg" alt="" />
       </div>
       <div className="brand-copy">
-        <strong className="brand-title-cyber">NIS2 Guardian</strong>
-        <span className="brand-subtitle-cyber">Autonomous Security Validation</span>
+        <KineticTitle as="strong" className="brand-title-cyber" text="NIS2 Guardian" />
+        <span className="brand-subtitle-cyber">TACTICAL VALIDATION CONSOLE</span>
       </div>
     </div>
   )
@@ -671,9 +835,10 @@ function Logo() {
 function ShellBackdrop() {
   return (
     <div className="shell-backdrop" aria-hidden="true">
-      <video className="shell-backdrop-video" autoPlay muted loop playsInline preload="auto">
-        <source src="/tool-background.mp4" type="video/mp4" />
-      </video>
+      <div className="shell-backdrop-layer shell-backdrop-grid" />
+      <div className="shell-backdrop-layer shell-backdrop-scanlines" />
+      <div className="shell-backdrop-layer shell-backdrop-glow" />
+      <div className="shell-backdrop-layer shell-backdrop-noise" />
     </div>
   )
 }
@@ -697,26 +862,42 @@ function App() {
   const [resetNewPassword, setResetNewPassword] = useState('')
   const [resetExpiresAt, setResetExpiresAt] = useState<string | null>(null)
   const [authMessage, setAuthMessage] = useState('')
-  const [contactEmail, setContactEmail] = useState(() => initialSession().email || '')
-  const [contactTopic, setContactTopic] = useState<ContactTopic>('Technical issue')
-  const [contactDetails, setContactDetails] = useState('')
-  const [contactMessage, setContactMessage] = useState('')
   const [scheduleDraft, setScheduleDraft] = useState(() => ({
     targetId: targetsSeed[0].id,
     profile: 'Balanced' as Profile,
     frequency: 'Once' as ScheduleFrequency,
-    scheduledFor: formatDateTimeLocalInput(new Date(Date.now() + 60 * 60 * 1000).toISOString()),
+    scheduledFor: defaultScheduledForInput(),
   }))
   const [targetDraft, setTargetDraft] = useState({
-    name: '',
-    scope: '',
+    projectTitle: '',
+    payment: 'No',
+    ip: '',
     ports: '',
+    schedule: 'Once' as ScheduleFrequency,
+    profile: 'Balanced' as Profile,
+    scheduledFor: defaultScheduledForInput(),
   })
+  const [rerunDraft, setRerunDraft] = useState(() => ({
+    schedule: normalizeFrequency(targetsSeed[0]?.schedule ?? 'Once'),
+    scheduledFor: defaultScheduledForInput(),
+  }))
   const [scanMessage, setScanMessage] = useState('')
   const [isScanning, setIsScanning] = useState(false)
   const [scanProgress, setScanProgress] = useState(0)
   const scanProgressRef = useRef<number | null>(null)
   const [threatIntel, setThreatIntel] = useState<ThreatIntelState>(threatIntelSeed)
+  const [credentialSurveillance, setCredentialSurveillance] = useState<CredentialSurveillanceState>(credentialSurveillanceSeed)
+  const [credentialTermDraft, setCredentialTermDraft] = useState('')
+  const [isUpdatingCredentialWatchlist, setIsUpdatingCredentialWatchlist] = useState(false)
+  const [threatSearch, setThreatSearch] = useState('')
+  const [threatPage, setThreatPage] = useState(1)
+  const [targetsPage, setTargetsPage] = useState(1)
+  const [scansPage, setScansPage] = useState(1)
+  const [schedulePage, setSchedulePage] = useState(1)
+  const [lifecycleAnalyticsTargetId, setLifecycleAnalyticsTargetId] = useState<number | null>(null)
+  const [findingsPage, setFindingsPage] = useState(1)
+  const [priorityPage, setPriorityPage] = useState(1)
+  const [leakSignalsPage, setLeakSignalsPage] = useState(1)
 
   const selectedTarget = targets.find((target) => target.id === selectedTargetId) ?? targets[0] ?? targetsSeed[0]
   const hasTargets = targets.length > 0
@@ -732,39 +913,40 @@ function App() {
     : null
   const selectedRunScope = selectedRun?.scope || selectedRunTarget?.scope || selectedTarget.scope
   const selectedRunPorts = selectedRun?.ports || selectedRunTarget?.ports || ''
-  const selectedRunProfile = selectedRun?.profile || selectedRunTarget?.profile || selectedTarget.profile
+  const selectedRunProfile = normalizeProfile(selectedRun?.profile || selectedRunTarget?.profile || selectedTarget.profile)
   const selectedRunSchedule = selectedRunTarget?.schedule || 'On-demand'
   const selectedRunLastRun = selectedRun?.startedAt || selectedRunTarget?.lastRun || selectedTarget.lastRun
   const selectedRunRisk = selectedRun?.score ?? selectedRunTarget?.risk ?? selectedTarget.risk
   const activeRun = runs.find((run) => run.status === 'Running' || run.status === 'Queued') ?? null
   const selectedRunFindings = selectedRun?.findings ?? []
   const selectedFinding = selectedRunFindings.find((finding) => finding.id === selectedFindingId) ?? selectedRunFindings[0] ?? null
+  const lifecycleAnalyticsTarget = targets.find((target) => target.id === (lifecycleAnalyticsTargetId ?? selectedTargetId)) ?? selectedTarget ?? null
+  const lifecycleAnalyticsRuns = useMemo(() => completedRunsForTarget(runs, lifecycleAnalyticsTarget), [runs, lifecycleAnalyticsTarget])
+  const lifecycleAnalyticsLatestRun = lifecycleAnalyticsRuns[lifecycleAnalyticsRuns.length - 1] ?? null
+  const lifecycleAnalyticsFindings = lifecycleAnalyticsLatestRun?.findings ?? []
+  const lifecycleAnalyticsWindow = lifecycleAnalyticsRuns.slice(-6)
+  const lifecycleRunLabels = lifecycleAnalyticsWindow.map((run) => formatShortDate(run.startedAt).slice(5, 16))
+  const lifecycleFindingsSeries = lifecycleAnalyticsWindow.map((run) => (run.findings ?? []).length)
+  const lifecycleOpenSeries = lifecycleAnalyticsWindow.map((run) => (run.findings ?? []).filter((finding) => finding.status !== 'Fixed').length)
+  const lifecycleScoreSeries = lifecycleAnalyticsWindow.map((run) => run.score)
+  const lifecycleFixedSeries = lifecycleAnalyticsWindow.map((run) => findingStatusCount(run.findings ?? [], 'Fixed'))
+  const lifecycleHighSeries = lifecycleAnalyticsWindow.map((run) => findingSeverityCount(run.findings ?? [], 'High'))
+  const lifecycleMediumSeries = lifecycleAnalyticsWindow.map((run) => findingSeverityCount(run.findings ?? [], 'Medium'))
   const selectedScheduleTarget = targets.find((target) => target.id === scheduleDraft.targetId) ?? targets[0] ?? null
-  const scheduleDateOptions = useMemo(() => {
-    const start = new Date()
-    start.setHours(0, 0, 0, 0)
-
-    return Array.from({ length: 90 }, (_value, index) => {
-      const next = new Date(start)
-      next.setDate(start.getDate() + index)
-      const year = next.getFullYear()
-      const month = `${next.getMonth() + 1}`.padStart(2, '0')
-      const day = `${next.getDate()}`.padStart(2, '0')
-      const value = `${year}-${month}-${day}`
-      return { value, label: scheduleDateLabel(value) }
-    })
-  }, [])
-  const scheduleTimeOptions = useMemo(() => {
-    const options: string[] = []
-    for (let hour = 0; hour < 24; hour += 1) {
-      for (let minute = 0; minute < 60; minute += 30) {
-        options.push(`${`${hour}`.padStart(2, '0')}:${`${minute}`.padStart(2, '0')}`)
+  const scheduleQueueEntries = useMemo<ScheduleQueueEntry[]>(() => {
+    return schedules.map((schedule) => {
+      const target = targets.find((item) => item.id === schedule.targetId) ?? null
+      return {
+        kind: 'explicit' as const,
+        schedule,
+        target,
+        targetName: target?.name ?? 'Missing target',
       }
-    }
-    return options
-  }, [])
-  const selectedScheduleDate = scheduleDateValue(scheduleDraft.scheduledFor)
-  const selectedScheduleTime = scheduleTimeValue(scheduleDraft.scheduledFor)
+    })
+    .sort((left, right) => {
+      return new Date(left.schedule.scheduledFor).getTime() - new Date(right.schedule.scheduledFor).getTime()
+    })
+  }, [schedules, targets])
 
   const isAuthenticated = session.status !== 'anonymous'
   const isPremium = session.status === 'premium'
@@ -802,6 +984,132 @@ function App() {
     const open = source.filter((finding) => finding.status !== 'Fixed').length
     return { critical, high, medium, low, open, fixed }
   }, [selectedRunFindings])
+  const heroStats = useMemo(() => {
+    switch (activeNav) {
+      case 'Targets':
+        return [
+          { label: 'Target groups', value: String(targets.length) },
+          { label: 'Profile', value: selectedTarget.profile },
+          { label: 'Risk', value: String(selectedTarget.risk) },
+          { label: 'Schedule', value: selectedTarget.schedule },
+        ]
+      case 'Scans':
+        return [
+          { label: 'Runs', value: String(runs.length) },
+          { label: 'Active', value: activeRun?.status ?? 'Idle' },
+          { label: 'Profile', value: selectedRun?.profile ?? selectedTarget.profile },
+          { label: 'Score', value: selectedRun ? String(selectedRun.score) : String(selectedTarget.risk) },
+        ]
+      case 'Vulnerabilities':
+        return [
+          { label: 'Critical', value: String(metrics.critical) },
+          { label: 'High', value: String(metrics.high) },
+          { label: 'Open', value: String(metrics.open) },
+          { label: 'Fixed', value: String(metrics.fixed) },
+        ]
+      case 'Threat Intel':
+        return [
+          { label: 'Items', value: String(threatIntel.summary.total) },
+          { label: 'KEV', value: String(threatIntel.summary.knownExploited) },
+          { label: 'Search', value: threatSearch ? 'Filtered' : 'All' },
+          { label: 'Feeds ready', value: `${threatIntel.sources.filter((source) => source.status === 'ready').length}/${threatIntel.sources.length}` },
+        ]
+      case 'Leak Watch':
+        return [
+          { label: 'Signals', value: String(credentialSurveillance.summary.total) },
+          { label: 'Tracked terms', value: String(credentialSurveillance.summary.trackedTerms) },
+          { label: 'High severity', value: String(credentialSurveillance.summary.highSeverity) },
+          { label: 'Sources', value: String(credentialSurveillance.sources.length) },
+        ]
+      case 'Schedule':
+        return [
+          { label: 'Queued jobs', value: String(scheduleQueueEntries.length) },
+          { label: 'Next run', value: scheduleQueueEntries[0]?.targetName ?? 'None' },
+          { label: 'Profile', value: scheduleQueueEntries[0]?.schedule.profile ?? 'None' },
+          { label: 'Repeat', value: scheduleQueueEntries[0]?.schedule.frequency ?? 'None' },
+        ]
+      case 'Reports':
+        return [
+          { label: 'Format', value: reportExportFormat === 'csv' ? 'CSV' : 'NIS2 PDF' },
+          { label: 'Run', value: selectedRun ? selectedRun.target : 'None' },
+          { label: 'Findings', value: String(selectedRunFindings.length) },
+          { label: 'Access', value: isPremium ? 'Premium' : 'Free' },
+        ]
+      case 'Settings':
+        return [
+          { label: 'Workspace', value: currentMode },
+          { label: 'Plan', value: session.plan ?? 'Free' },
+          { label: 'Login', value: isAuthenticated ? 'Connected' : 'Offline' },
+          { label: 'Expiry', value: workspaceExpires ?? 'No expiry' },
+        ]
+      case 'Overview':
+      default:
+        return [
+          { label: 'Live target', value: selectedTarget.name },
+          { label: 'Risk', value: String(selectedRunRisk) },
+          { label: 'Profile', value: selectedRunProfile },
+          { label: 'Queue', value: activeRun?.status ?? 'Idle' },
+        ]
+    }
+  }, [
+    activeNav,
+    activeRun?.status,
+    credentialSurveillance.sources.length,
+    credentialSurveillance.summary.highSeverity,
+    credentialSurveillance.summary.total,
+    credentialSurveillance.summary.trackedTerms,
+    currentMode,
+    isAuthenticated,
+    isPremium,
+    metrics.critical,
+    metrics.fixed,
+    metrics.high,
+    metrics.open,
+    reportExportFormat,
+    runs.length,
+    scheduleDraft.frequency,
+    scheduleDraft.profile,
+    scheduleQueueEntries.length,
+    selectedRun,
+    selectedRunFindings.length,
+    selectedRunProfile,
+    selectedRunRisk,
+    selectedScheduleTarget?.name,
+    selectedTarget.name,
+    selectedTarget.profile,
+    selectedTarget.risk,
+    selectedTarget.schedule,
+    session.email,
+    session.plan,
+    threatIntel.sources,
+    threatIntel.summary.knownExploited,
+    threatIntel.summary.total,
+    threatSearch,
+    targets.length,
+    workspaceExpires,
+  ])
+  const heroTicker = useMemo(() => {
+    return [
+      `UNIT ${navCodes[activeNav]} // ${currentMode.toUpperCase()}`,
+      `ACTIVE TARGET // ${selectedTarget.name.toUpperCase()}`,
+      `RISK SCORE // ${selectedRunRisk}`,
+      `PROFILE // ${selectedRunProfile.toUpperCase()}`,
+      `QUEUE // ${(activeRun?.status ?? 'Idle').toUpperCase()}`,
+      `RUNS // ${runs.length}`,
+      `TARGETS // ${targets.length}`,
+      `SEARCH // ${(threatSearch || 'ALL').toUpperCase()}`,
+  ]
+  }, [
+    activeNav,
+    activeRun?.status,
+    currentMode,
+    runs.length,
+    selectedRunProfile,
+    selectedRunRisk,
+    selectedTarget.name,
+    targets.length,
+    threatSearch,
+  ])
 
   async function fetchRuntimeState(message?: string) {
     const response = await fetch('/api/state')
@@ -809,22 +1117,30 @@ function App() {
       throw new Error('Local runtime is not available.')
     }
 
-    const payload = await parseJsonResponse(response) as Record<string, any>
-    setTargets(Array.isArray(payload.targets) ? payload.targets : [])
-    setRuns(Array.isArray(payload.jobs) ? payload.jobs : [])
-    setSchedules(Array.isArray(payload.schedules) ? payload.schedules : [])
+    const payload = await parseJsonResponse(response) as Record<string, unknown>
+    const nextRuns = hydrateRuns(Array.isArray(payload.jobs) ? payload.jobs as ScanRun[] : [], runs, targets)
+    const nextTargets = hydrateTargets(Array.isArray(payload.targets) ? payload.targets as Target[] : [], targets, nextRuns)
+    const normalizedRuns = hydrateRuns(nextRuns, runs, nextTargets)
+    const nextSchedules = hydrateSchedules(Array.isArray(payload.schedules) ? payload.schedules as ScheduledScan[] : [], schedules)
+    setTargets(nextTargets)
+    setRuns(normalizedRuns)
+    setSchedules(nextSchedules)
     if (payload.threatIntel && typeof payload.threatIntel === 'object') {
       const nextThreatIntel = payload.threatIntel as ThreatIntelState
       setThreatIntel(nextThreatIntel)
     }
-    if (payload.auth) {
+    if (payload.credentialSurveillance && typeof payload.credentialSurveillance === 'object') {
+      setCredentialSurveillance(payload.credentialSurveillance as CredentialSurveillanceState)
+    }
+    if (payload.auth && typeof payload.auth === 'object') {
+      const auth = payload.auth as Record<string, unknown>
       setSession({
-        status: normalizeSessionStatus(payload.auth.status),
-        email: String(payload.auth.email || ''),
-        ip: String(payload.auth.ip || ''),
-        plan: normalizePlan(payload.auth.plan),
-        startedAt: typeof payload.auth.startedAt === 'string' ? payload.auth.startedAt : null,
-        expiresAt: typeof payload.auth.expiresAt === 'string' ? payload.auth.expiresAt : null,
+        status: normalizeSessionStatus(auth.status),
+        email: String(auth.email || ''),
+        ip: String(auth.ip || ''),
+        plan: normalizePlan(auth.plan),
+        startedAt: typeof auth.startedAt === 'string' ? auth.startedAt : null,
+        expiresAt: typeof auth.expiresAt === 'string' ? auth.expiresAt : null,
       })
     }
     if (message) {
@@ -846,6 +1162,7 @@ function App() {
 
   function closeModal() {
     setModalKind(null)
+    setLifecycleAnalyticsTargetId(null)
     setAuthStep('login')
     setAuthMessage('')
   }
@@ -857,7 +1174,7 @@ function App() {
     }
   }
 
-  async function refreshConsoleState(message = 'Console refreshed.') {
+  async function refreshConsoleState(message = '') {
     try {
       await fetchRuntimeState(message)
     } catch (error) {
@@ -878,9 +1195,90 @@ function App() {
         throw new Error('error' in payload && payload.error ? payload.error : 'Threat intelligence refresh failed.')
       }
       setThreatIntel(payload as ThreatIntelState)
-      setScanMessage('Threat intelligence refreshed from public defensive feeds.')
+      setScanMessage('')
     } catch (error) {
       setScanMessage(error instanceof Error ? error.message : 'Threat intelligence refresh failed.')
+    }
+  }
+
+  async function refreshCredentialSurveillanceFeed() {
+    try {
+      const response = await fetch('/api/credential-surveillance/refresh', { method: 'POST' })
+      const payload = await parseJsonResponse(response) as CredentialSurveillanceState | { error?: string }
+      if (!response.ok) {
+        throw new Error('error' in payload && payload.error ? payload.error : 'Credential surveillance refresh failed.')
+      }
+      const nextState = payload as CredentialSurveillanceState
+      setCredentialSurveillance(nextState)
+      setScanMessage(nextState.lastError || '')
+    } catch (error) {
+      setScanMessage(error instanceof Error ? error.message : 'Credential surveillance refresh failed.')
+    }
+  }
+
+  async function saveCredentialWatchlist(nextWatchlist: string[]) {
+    const response = await fetch('/api/credential-surveillance/watchlist', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ watchlist: nextWatchlist }),
+    })
+    const payload = await parseJsonResponse(response) as CredentialSurveillanceState | { error?: string }
+    if (!response.ok) {
+      throw new Error('error' in payload && payload.error ? payload.error : 'Unable to update monitored terms.')
+    }
+    setCredentialSurveillance(payload as CredentialSurveillanceState)
+  }
+
+  async function addCredentialWatchTerm() {
+    const term = credentialTermDraft.trim()
+    if (!term) {
+      return
+    }
+    if (credentialSurveillance.watchlist.includes(term)) {
+      setCredentialTermDraft('')
+      return
+    }
+    const previousWatchlist = credentialSurveillance.watchlist
+    const nextWatchlist = [...previousWatchlist, term]
+    try {
+      setIsUpdatingCredentialWatchlist(true)
+      setCredentialSurveillance((current) => ({
+        ...current,
+        watchlist: nextWatchlist,
+      }))
+      setCredentialTermDraft('')
+      await saveCredentialWatchlist(nextWatchlist)
+      setScanMessage('')
+    } catch (error) {
+      setCredentialSurveillance((current) => ({
+        ...current,
+        watchlist: previousWatchlist,
+      }))
+      setScanMessage(error instanceof Error ? error.message : 'Unable to update monitored terms.')
+    } finally {
+      setIsUpdatingCredentialWatchlist(false)
+    }
+  }
+
+  async function removeCredentialWatchTerm(term: string) {
+    const previousWatchlist = credentialSurveillance.watchlist
+    const nextWatchlist = previousWatchlist.filter((entry) => entry !== term)
+    try {
+      setIsUpdatingCredentialWatchlist(true)
+      setCredentialSurveillance((current) => ({
+        ...current,
+        watchlist: nextWatchlist,
+      }))
+      await saveCredentialWatchlist(nextWatchlist)
+      setScanMessage('')
+    } catch (error) {
+      setCredentialSurveillance((current) => ({
+        ...current,
+        watchlist: previousWatchlist,
+      }))
+      setScanMessage(error instanceof Error ? error.message : 'Unable to update monitored terms.')
+    } finally {
+      setIsUpdatingCredentialWatchlist(false)
     }
   }
 
@@ -895,7 +1293,7 @@ function App() {
 
   function clearFindings() {
     setSelectedFindingId(0)
-    setScanMessage('Findings cleared from the view.')
+    setScanMessage('')
   }
 
   async function removeSelectedFinding() {
@@ -913,9 +1311,13 @@ function App() {
     setSelectedTargetId(0)
     setSelectedFindingId(0)
     setTargetDraft({
-      name: '',
-      scope: '',
+      projectTitle: '',
+      payment: 'No',
+      ip: '',
       ports: '',
+      schedule: 'Once',
+      profile: 'Balanced',
+      scheduledFor: defaultScheduledForInput(),
     })
   }
 
@@ -943,28 +1345,7 @@ function App() {
   }
 
   function handleNav(item: (typeof navItems)[number]) {
-    if (item === 'Support') {
-      setContactEmail(session.email || '')
-      setContactMessage('')
-    }
     setActiveNav(item)
-  }
-
-  function handleContactSubmit() {
-    const cleanEmail = contactEmail.trim().toLowerCase()
-    const cleanDetails = contactDetails.trim()
-
-    if (!isValidEmail(cleanEmail)) {
-      setContactMessage('Use a valid email address.')
-      return
-    }
-
-    if (!cleanDetails) {
-      setContactMessage('Add a short description of the issue.')
-      return
-    }
-
-    setContactMessage('Support request captured. AINOESIS will follow up for runtime, deployment, and access questions.')
   }
 
   async function exportReport() {
@@ -1054,9 +1435,13 @@ function App() {
     }
 
     setTargetDraft({
-      name: '',
-      scope: '',
+      projectTitle: '',
+      payment: 'No',
+      ip: '',
       ports: '',
+      schedule: 'Once',
+      profile: 'Balanced',
+      scheduledFor: defaultScheduledForInput(),
     })
     setModalKind('target')
   }
@@ -1117,10 +1502,59 @@ function App() {
       return
     }
 
-    await startScanForTarget(selectedTarget, scanDepth, {
-      navigateToOverview: activeNav === 'Targets' || activeNav === 'Scans',
-      source: 'manual',
+    setScanDepth(selectedTarget.profile)
+    setRerunDraft({
+      schedule: normalizeFrequency(selectedTarget.schedule || 'Once'),
+      scheduledFor: defaultScheduledForInput(),
     })
+    setModalKind('start-scan')
+  }
+
+  function updateSelectedTargetSchedule(schedule: ScheduleFrequency) {
+    setTargets((current) => current.map((target) => (
+      target.id === selectedTargetId
+        ? { ...target, schedule }
+        : target
+    )))
+  }
+
+  async function syncScheduledScan(targetId: number, profile: Profile, frequency: ScheduleFrequency, scheduledForInput: string) {
+    const existingSchedules = schedules.filter((schedule) => schedule.targetId === targetId)
+
+    for (const schedule of existingSchedules) {
+      await fetch(`/api/schedules/${schedule.id}`, { method: 'DELETE' })
+    }
+
+    if (frequency === 'Once') {
+      setSchedules((current) => current.filter((schedule) => schedule.targetId !== targetId))
+      return
+    }
+
+    const scheduledFor = parseDateTimeLocalInput(scheduledForInput)
+    if (!scheduledFor) {
+      throw new Error('Choose a valid schedule date and time.')
+    }
+
+    if (new Date(scheduledFor).getTime() <= Date.now()) {
+      throw new Error('Scheduled time must be in the future.')
+    }
+
+    const response = await fetch('/api/schedules', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        targetId,
+        profile,
+        frequency,
+        scheduledFor,
+      }),
+    })
+    const payload = await response.json()
+    if (!response.ok) {
+      throw new Error(payload.error || 'Unable to create schedule.')
+    }
+
+    setSchedules(hydrateSchedules(payload.schedules ?? [], schedules))
   }
 
   async function handleAuthSubmit() {
@@ -1163,7 +1597,7 @@ function App() {
       })
       setModalKind(null)
       setAuthMessage('')
-      setScanMessage('Workspace access updated from the licensing server.')
+      setScanMessage('')
     } catch (error) {
       setAuthMessage(error instanceof Error ? error.message : 'Authentication failed.')
     }
@@ -1247,7 +1681,7 @@ function App() {
       return
     }
 
-    if (!targetDraft.name.trim() || !targetDraft.scope.trim()) {
+    if (!targetDraft.projectTitle.trim() || !targetDraft.ip.trim()) {
       return
     }
 
@@ -1255,10 +1689,14 @@ function App() {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
-        name: targetDraft.name.trim(),
-        scope: targetDraft.scope.trim(),
+        name: targetDraft.projectTitle.trim(),
+        projectTitle: targetDraft.projectTitle.trim(),
+        payment: targetDraft.payment,
+        ip: targetDraft.ip.trim(),
+        scope: targetDraft.ip.trim(),
         ports: targetDraft.ports.trim(),
-        profile: scanDepth,
+        schedule: targetDraft.schedule,
+        profile: targetDraft.profile,
       }),
     })
     const payload = await response.json()
@@ -1267,51 +1705,41 @@ function App() {
       return
     }
 
-    setTargets(payload.targets ?? targets)
-    setSelectedTargetId(payload.target?.id ?? selectedTargetId)
+    const createdTarget = payload.target
+      ? hydrateTargets([payload.target as Target], targets, runs)[0]
+      : {
+          id: Date.now(),
+          name: targetDraft.projectTitle.trim(),
+          projectTitle: targetDraft.projectTitle.trim(),
+          payment: targetDraft.payment,
+          ip: targetDraft.ip.trim(),
+          scope: targetDraft.ip.trim(),
+          ports: targetDraft.ports.trim(),
+          profile: targetDraft.profile,
+          schedule: targetDraft.schedule,
+          lastRun: 'Not yet',
+          risk: 0,
+          findings: 0,
+          runCount: 0,
+          isCustom: true,
+        } satisfies Target
+    const mergedTargets = payload.targets
+      ? hydrateTargets(payload.targets as Target[], [...targets, createdTarget], runs)
+      : [...targets, createdTarget]
+    setTargets(mergedTargets)
+    setSelectedTargetId(createdTarget.id)
+    try {
+      await syncScheduledScan(createdTarget.id, targetDraft.profile, targetDraft.schedule, targetDraft.scheduledFor)
+    } catch (error) {
+      setScanMessage(error instanceof Error ? error.message : 'Unable to save target schedule.')
+      return
+    }
+
     setModalKind(null)
-    setScanMessage('Target added.')
-  }
-
-  async function createSchedule() {
-    if (!isAuthenticated) {
-      openAuth('login')
-      return
-    }
-
-    if (!selectedScheduleTarget) {
-      setScanMessage('Add a target before creating a schedule.')
-      return
-    }
-
-    const scheduledFor = parseDateTimeLocalInput(scheduleDraft.scheduledFor)
-    if (!scheduledFor) {
-      setScanMessage('Choose a valid schedule date and time.')
-      return
-    }
-
-    if (new Date(scheduledFor).getTime() <= Date.now()) {
-      setScanMessage('Scheduled time must be in the future.')
-      return
-    }
-
-    const response = await fetch('/api/schedules', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        targetId: selectedScheduleTarget.id,
-        profile: scheduleDraft.profile,
-        frequency: scheduleDraft.frequency,
-        scheduledFor,
-      }),
+    await startScanForTarget(createdTarget, targetDraft.profile, {
+      navigateToOverview: true,
+      source: 'manual',
     })
-    const payload = await response.json()
-    if (!response.ok) {
-      setScanMessage(payload.error || 'Unable to create schedule.')
-      return
-    }
-    setSchedules(payload.schedules ?? schedules)
-    setScanMessage(`Scheduled ${scheduleDraft.profile} scan for ${selectedScheduleTarget.name}.`)
   }
 
   async function removeSchedule(scheduleId: number) {
@@ -1322,6 +1750,41 @@ function App() {
   async function toggleSchedule(scheduleId: number) {
     await fetch(`/api/schedules/${scheduleId}`, { method: 'PATCH' })
     await fetchRuntimeState('Schedule updated.')
+  }
+
+  async function rerunScheduledScan(entry: ScheduleQueueEntry) {
+    if (!entry.target) {
+      setScanMessage('This schedule no longer has an available target.')
+      return
+    }
+
+    await startScanForTarget(entry.target, entry.schedule.profile, {
+      navigateToOverview: true,
+      source: 'schedule',
+      scheduleId: entry.kind === 'explicit' ? entry.schedule.id : undefined,
+    })
+  }
+
+  async function handleRerunSubmit() {
+    if (!hasTargets || isScanning) {
+      return
+    }
+
+    const nextTarget = targets.find((target) => target.id === selectedTargetId) ?? selectedTarget
+
+    try {
+      await syncScheduledScan(nextTarget.id, scanDepth, rerunDraft.schedule, rerunDraft.scheduledFor)
+      updateSelectedTargetSchedule(rerunDraft.schedule)
+    } catch (error) {
+      setScanMessage(error instanceof Error ? error.message : 'Unable to save target schedule.')
+      return
+    }
+
+    closeModal()
+    await startScanForTarget(nextTarget, scanDepth, {
+      navigateToOverview: activeNav === 'Targets' || activeNav === 'Scans',
+      source: 'manual',
+    })
   }
 
   async function handleLogout() {
@@ -1366,6 +1829,18 @@ function App() {
   useEffect(() => {
     writeStoredJson(storageKeys.selectedFinding, selectedFindingId)
   }, [selectedFindingId])
+
+  useEffect(() => {
+    writeStoredJson(storageKeys.targets, targets)
+  }, [targets])
+
+  useEffect(() => {
+    writeStoredJson(storageKeys.runs, runs)
+  }, [runs])
+
+  useEffect(() => {
+    writeStoredJson(storageKeys.schedules, schedules)
+  }, [schedules])
 
   useEffect(() => {
     if (!targets.length) {
@@ -1441,6 +1916,12 @@ function App() {
   }, [activeRun?.id, activeRun?.status])
 
   function renderModals() {
+    const analyticsLifecycleSlices = [
+      { label: 'New', value: lifecycleAnalyticsFindings.filter((finding) => finding.status === 'New').length, color: '#ef4423' },
+      { label: 'Open', value: lifecycleAnalyticsFindings.filter((finding) => finding.status === 'Open').length, color: '#f59e0b' },
+      { label: 'Fixed', value: lifecycleAnalyticsFindings.filter((finding) => finding.status === 'Fixed').length, color: '#22c55e' },
+    ]
+
     return (
       <>
         {modalKind === 'auth' ? (
@@ -1577,21 +2058,21 @@ function App() {
 
               <form className="modal-body" onSubmit={(event) => { event.preventDefault(); handleCreateTarget(); }}>
                 <label className="field">
-                  <span>Name</span>
+                  <span>Project title</span>
                   <input
                     type="text"
-                    value={targetDraft.name}
-                    onChange={(event) => setTargetDraft((current) => ({ ...current, name: event.target.value }))}
+                    value={targetDraft.projectTitle}
+                    onChange={(event) => setTargetDraft((current) => ({ ...current, projectTitle: event.target.value }))}
                     placeholder="Payment APIs"
                   />
                 </label>
 
                 <label className="field">
-                  <span>Scope</span>
+                  <span>IP</span>
                   <input
                     type="text"
-                    value={targetDraft.scope}
-                    onChange={(event) => setTargetDraft((current) => ({ ...current, scope: event.target.value }))}
+                    value={targetDraft.ip}
+                    onChange={(event) => setTargetDraft((current) => ({ ...current, ip: event.target.value }))}
                     placeholder="10.24.0.0/24"
                   />
                 </label>
@@ -1606,15 +2087,241 @@ function App() {
                   />
                 </label>
 
+                <label className="field">
+                  <span>Schedule</span>
+                  <select
+                    value={targetDraft.schedule}
+                    onChange={(event) => setTargetDraft((current) => ({ ...current, schedule: event.target.value as ScheduleFrequency }))}
+                  >
+                    {(['Once', 'Daily', 'Monthly'] as ScheduleFrequency[]).map((frequency) => (
+                      <option key={frequency} value={frequency}>
+                        {frequency}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="field">
+                  <span>Profile</span>
+                  <select
+                    value={targetDraft.profile}
+                    onChange={(event) => setTargetDraft((current) => ({ ...current, profile: event.target.value as Profile }))}
+                  >
+                    {(['Quick', 'Balanced', 'Stealth'] as Profile[]).map((profile) => (
+                      <option key={profile} value={profile}>
+                        {profile}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
                 <div className="auth-footer">
                   <button className="button primary" type="submit">
-                    Add target
+                    Create target and scan
                   </button>
                   <button className="button ghost" type="button" onClick={closeModal}>
                     Cancel
                   </button>
                 </div>
               </form>
+            </div>
+          </div>
+        ) : null}
+
+        {modalKind === 'start-scan' ? (
+          <div className="modal-backdrop" role="presentation">
+            <div className="modal-card target-modal" role="dialog" aria-modal="true" aria-labelledby="start-scan-title">
+              <div className="modal-head">
+                <div>
+                  <span className="section-tag">Scan</span>
+                  <h2 id="start-scan-title">Rerun scan</h2>
+                </div>
+                <button type="button" className="modal-close" onClick={closeModal} aria-label="Close dialog">
+                  ×
+                </button>
+              </div>
+
+              <form
+                className="modal-body"
+                onSubmit={(event) => {
+                  event.preventDefault()
+                  void handleRerunSubmit()
+                }}
+              >
+                <label className="field">
+                  <span>Target</span>
+                  <select
+                    value={selectedTargetId}
+                    onChange={(event) => setSelectedTargetId(Number(event.target.value))}
+                    disabled={!hasTargets || isScanning}
+                  >
+                    {targets.map((target) => (
+                      <option key={target.id} value={target.id}>
+                        {target.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="field">
+                  <span>Schedule</span>
+                  <select
+                    value={rerunDraft.schedule}
+                    onChange={(event) => setRerunDraft((current) => ({ ...current, schedule: event.target.value as ScheduleFrequency }))}
+                    disabled={!hasTargets || isScanning}
+                  >
+                    {(['Once', 'Daily', 'Monthly'] as ScheduleFrequency[]).map((frequency) => (
+                      <option key={frequency} value={frequency}>
+                        {frequency}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <div className="field">
+                  <span>Scan depth</span>
+                  <div className="modal-depth-pills" role="group" aria-label="Select scan depth">
+                    {(['Quick', 'Balanced', 'Stealth'] as Profile[]).map((profile) => (
+                      <button
+                        key={profile}
+                        type="button"
+                        className={scanDepth === profile ? 'toggle-pill active' : 'toggle-pill'}
+                        onClick={() => setScanDepth(profile)}
+                      >
+                        {profile}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="auth-footer">
+                  <button className="button primary" type="submit" disabled={!hasTargets || isScanning}>
+                  {isScanning ? 'Scanning...' : 'Rerun'}
+                  </button>
+                  <button className="button ghost" type="button" onClick={closeModal}>
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        ) : null}
+
+        {modalKind === 'lifecycle-analytics' ? (
+          <div className="modal-backdrop" role="presentation">
+            <div className="modal-card target-modal" role="dialog" aria-modal="true" aria-labelledby="lifecycle-analytics-title">
+              <div className="modal-head">
+                <div>
+                  <span className="section-tag">Analytics</span>
+                  <h2 id="lifecycle-analytics-title">{lifecycleAnalyticsTarget?.projectTitle ?? 'Lifecycle charts'}</h2>
+                </div>
+                <button type="button" className="modal-close" onClick={closeModal} aria-label="Close dialog">
+                  ×
+                </button>
+              </div>
+
+              <div className="modal-body">
+                <section className="status-summary">
+                  <div className="status-summary-block">
+                    <span className="status-summary-title">Target snapshot</span>
+                    <div className="status-grid severity-grid">
+                      <article className="status-tile">
+                        <span>Runs</span>
+                        <strong>{lifecycleAnalyticsRuns.length}</strong>
+                      </article>
+                      <article className="status-tile">
+                        <span>Latest findings</span>
+                        <strong>{lifecycleAnalyticsFindings.length}</strong>
+                      </article>
+                      {analyticsLifecycleSlices.map((slice) => (
+                        <article key={slice.label} className="status-tile">
+                          <span>{slice.label}</span>
+                          <strong>{slice.value}</strong>
+                        </article>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="status-summary-block">
+                    <span className="status-summary-title">Findings trend</span>
+                    <div className="intel-fact trend-chart-panel">
+                      <div className="trend-chart-legend">
+                        <span>Findings per run</span>
+                        <strong>{lifecycleFindingsSeries[lifecycleFindingsSeries.length - 1] ?? 0}</strong>
+                      </div>
+                      <svg className="trend-chart-svg" viewBox="0 0 520 170" preserveAspectRatio="none" aria-hidden="true">
+                        <polyline points={buildLinePoints(lifecycleFindingsSeries)} fill="none" stroke="#ef4423" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                      <div className="trend-axis-labels">
+                        {lifecycleRunLabels.map((label) => (
+                          <span key={`findings-${label}`}>{label}</span>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="status-summary-block">
+                    <span className="status-summary-title">Open vs fixed trend</span>
+                    <div className="intel-fact trend-chart-panel">
+                      <div className="trend-chart-legend">
+                        <span className="trend-chip">
+                          <i style={{ background: '#f59e0b' }} />
+                          Open
+                        </span>
+                        <span className="trend-chip">
+                          <i style={{ background: '#22c55e' }} />
+                          Fixed
+                        </span>
+                      </div>
+                      <svg className="trend-chart-svg" viewBox="0 0 520 170" preserveAspectRatio="none" aria-hidden="true">
+                        <polyline points={buildLinePoints(lifecycleOpenSeries)} fill="none" stroke="#f59e0b" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+                        <polyline points={buildLinePoints(lifecycleFixedSeries)} fill="none" stroke="#22c55e" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                      <div className="trend-axis-labels">
+                        {lifecycleRunLabels.map((label) => (
+                          <span key={`status-${label}`}>{label}</span>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="status-summary-block">
+                    <span className="status-summary-title">Risk and severity trend</span>
+                    <div className="intel-fact trend-chart-panel">
+                      <div className="trend-chart-legend">
+                        <span className="trend-chip">
+                          <i style={{ background: '#ef4423' }} />
+                          Score
+                        </span>
+                        <span className="trend-chip">
+                          <i style={{ background: '#ffb100' }} />
+                          High
+                        </span>
+                        <span className="trend-chip">
+                          <i style={{ background: '#5ab1ff' }} />
+                          Medium
+                        </span>
+                      </div>
+                      <svg className="trend-chart-svg" viewBox="0 0 520 170" preserveAspectRatio="none" aria-hidden="true">
+                        <polyline points={buildLinePoints(lifecycleScoreSeries)} fill="none" stroke="#ef4423" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+                        <polyline points={buildLinePoints(lifecycleHighSeries)} fill="none" stroke="#ffb100" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+                        <polyline points={buildLinePoints(lifecycleMediumSeries)} fill="none" stroke="#5ab1ff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                      <div className="trend-axis-labels">
+                        {lifecycleRunLabels.map((label) => (
+                          <span key={`risk-${label}`}>{label}</span>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                <div className="auth-footer">
+                  <button className="button ghost" type="button" onClick={closeModal}>
+                    Close
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         ) : null}
@@ -1646,12 +2353,17 @@ function App() {
     'Threat Intel': {
       tag: 'Threat Intel',
       title: 'Defensive Threat Monitoring',
-      description: 'Refresh public exploitation signals, maintain a watchlist, and review prioritized CVE activity.',
+      description: 'Review prioritized CVE activity against your tracked targets and search the advisory stream.',
+    },
+    'Leak Watch': {
+      tag: 'Leak Watch',
+      title: 'Credential Surveillance',
+      description: 'Monitor dark-web exposure signals for domains, emails, brands, and internal identifiers.',
     },
     Schedule: {
       tag: 'Schedule',
-      title: 'Scheduled Scans',
-      description: 'Plan recurring scans for any target and let the local workspace launch them automatically.',
+      title: 'Scheduled Queue',
+      description: 'Review only the scans already scheduled from New Target and Rerun.',
     },
     Reports: {
       tag: 'Reports',
@@ -1663,14 +2375,42 @@ function App() {
       title: 'Workspace Settings',
       description: 'Manage session state, local data, and workspace preferences.',
     },
-    Support: {
-      tag: 'Support',
-      title: 'AINOESIS Support',
-      description: 'Use the local support form for technical issues, deployment guidance, and account access follow-up.',
-    },
   } as const
 
   const currentNavContent = navContent[activeNav]
+  const headerTickerItems = [
+    `${currentNavContent.tag.toUpperCase()} CHANNEL`,
+    `${selectedTarget.name.toUpperCase()} TARGET`,
+    `${scanDepth.toUpperCase()} PROFILE`,
+    isScanning ? 'SCAN ACTIVE' : 'SCAN STANDBY',
+  ]
+
+  function renderSeverityStrip() {
+    return (
+      <section className="metric-strip">
+        <article className="metric-block" data-severity="critical">
+          <span>Critical</span>
+          <strong>{metrics.critical}</strong>
+          <p>Immediate action required.</p>
+        </article>
+        <article className="metric-block" data-severity="high">
+          <span>High</span>
+          <strong>{metrics.high}</strong>
+          <p>Important exposed weaknesses.</p>
+        </article>
+        <article className="metric-block" data-severity="medium">
+          <span>Medium</span>
+          <strong>{metrics.medium}</strong>
+          <p>Needs attention in the next cycle.</p>
+        </article>
+        <article className="metric-block" data-severity="low">
+          <span>Low</span>
+          <strong>{metrics.low}</strong>
+          <p>Lower risk but still tracked.</p>
+        </article>
+      </section>
+    )
+  }
 
   function renderOverviewView() {
     return (
@@ -1682,25 +2422,6 @@ function App() {
               <strong>{isScanning ? `Running ${scanDepth} scan` : 'Ready to launch'}</strong>
             </div>
             <div className="scan-progress-actions">
-              <label className="field toolbar-field scan-target-field">
-                <span>Target</span>
-                <select
-                  value={selectedTargetId}
-                  onChange={(event) => setSelectedTargetId(Number(event.target.value))}
-                  disabled={!hasTargets || isScanning}
-                  aria-label="Select target for scan"
-                >
-                  {targets.length ? (
-                    targets.map((target) => (
-                      <option key={target.id} value={target.id}>
-                        {target.name}
-                      </option>
-                    ))
-                  ) : (
-                    <option value="">No targets available</option>
-                  )}
-                </select>
-              </label>
               <span className="scan-progress-percent">{percentFromProgress(scanProgress)}</span>
               {isScanning ? (
                 <button className="button secondary compact-button" type="button" onClick={handleStopScan}>
@@ -1716,44 +2437,9 @@ function App() {
           {isScanning ? <p>{`The local runtime is working through ${selectedTarget.name}.`}</p> : null}
         </section>
 
-        <section className="scan-depth-strip">
-          {(['Quick', 'Balanced', 'Deep'] as Profile[]).map((profile) => (
-            <button
-              key={profile}
-              type="button"
-              className={scanDepth === profile ? 'toggle-pill active' : 'toggle-pill'}
-              onClick={() => setScanDepth(profile)}
-            >
-              {profile}
-            </button>
-          ))}
-          <span className="scan-depth-note">Choose scan depth before launch.</span>
-        </section>
+        {renderSeverityStrip()}
 
-        <section className="metric-strip">
-          <article className="metric-block">
-            <span>Critical</span>
-            <strong>{metrics.critical}</strong>
-            <p>Immediate action required.</p>
-          </article>
-          <article className="metric-block">
-            <span>High</span>
-            <strong>{metrics.high}</strong>
-            <p>Important exposed weaknesses.</p>
-          </article>
-          <article className="metric-block">
-            <span>Medium</span>
-            <strong>{metrics.medium}</strong>
-            <p>Needs attention in the next cycle.</p>
-          </article>
-          <article className="metric-block">
-            <span>Low</span>
-            <strong>{metrics.low}</strong>
-            <p>Lower risk but still tracked.</p>
-          </article>
-        </section>
-
-        <section className="workspace-grid">
+        <section className="workspace-grid targets-layout">
           <div className="workspace-column overview-column">
             <article className="console-card overview-primary-card">
               <div className="card-head">
@@ -1761,7 +2447,7 @@ function App() {
                   <span className="section-tag">Scans</span>
                   <h2>Recent Runs</h2>
                 </div>
-                <div className="card-tools">
+                <div className="card-tools findings-card-tools">
                   <button className="card-action card-action-danger" type="button" onClick={removeSelectedRun}>
                     Remove
                   </button>
@@ -1901,23 +2587,14 @@ function App() {
   }
 
   function renderTargetsView() {
+    const perPage = 6
+    const totalPages = Math.max(1, Math.ceil(targets.length / perPage))
+    const currentPage = Math.min(targetsPage, totalPages)
+    const pagedTargets = targets.slice((currentPage - 1) * perPage, currentPage * perPage)
+
     return (
       <>
-        <section className="scan-depth-strip">
-          {(['Quick', 'Balanced', 'Deep'] as Profile[]).map((profile) => (
-            <button
-              key={profile}
-              type="button"
-              className={scanDepth === profile ? 'toggle-pill active' : 'toggle-pill'}
-              onClick={() => setScanDepth(profile)}
-            >
-              {profile}
-            </button>
-          ))}
-          <span className="scan-depth-note">Choose scan depth before launch.</span>
-        </section>
-
-        <section className="workspace-grid">
+        <section className="workspace-grid targets-layout">
         <div className="workspace-column overview-column">
           <article className="console-card overview-primary-card">
               <div className="card-head">
@@ -1925,7 +2602,7 @@ function App() {
                   <span className="section-tag">Targets</span>
                   <h2>Target Groups</h2>
                 </div>
-                <div className="card-tools">
+                <div className="card-tools findings-card-tools">
                   <button className="card-action card-action-danger" type="button" onClick={removeSelectedTarget}>
                     Remove
                   </button>
@@ -1934,7 +2611,7 @@ function App() {
 
             {hasTargets ? (
               <div className="target-list">
-                {targets.map((target) => (
+                {pagedTargets.map((target) => (
                   <article
                     key={target.id}
                     className={target.id === selectedTargetId ? 'target-row active' : 'target-row'}
@@ -1944,17 +2621,21 @@ function App() {
                     onKeyDown={(event) => activateOnKeyDown(event, () => setSelectedTargetId(target.id))}
                   >
                     <div className="target-main">
-                      <strong>{target.name}</strong>
-                      <span>{target.findings} findings</span>
+                      <strong>{target.projectTitle}</strong>
+                      <span>{target.findings} findings · {target.runCount ?? 0} runs</span>
                     </div>
                     <div className="target-meta">
                       <span>
-                        <strong>Scope</strong>
-                        {target.scope}
+                        <strong>Payment</strong>
+                        {target.payment}
                       </span>
                       <span>
-                        <strong>Ports</strong>
-                        {target.ports || 'Default'}
+                        <strong>IP</strong>
+                        {target.ip}
+                      </span>
+                      <span>
+                        <strong>Project title</strong>
+                        {target.projectTitle}
                       </span>
                       <span>
                         <strong>Profile</strong>
@@ -1967,6 +2648,10 @@ function App() {
                       <span>
                         <strong>Last run</strong>
                         {target.lastRun}
+                      </span>
+                      <span>
+                        <strong>Runs</strong>
+                        <span className="risk-cell tabular">{target.runCount ?? 0}</span>
                       </span>
                       <span>
                         <strong>Risk</strong>
@@ -1982,76 +2667,34 @@ function App() {
                 <p>Add a new IP, range, or group to launch scans again.</p>
               </div>
             )}
-          </article>
-        </div>
-
-        <aside className="workspace-side overview-side">
-          <article className="console-card detail-card overview-side-card">
-            <div className="card-head">
-              <div>
-                <span className="section-tag">Details</span>
-                <h2>Target details</h2>
-              </div>
-            </div>
 
             {hasTargets ? (
-              <div className="detail-body">
-                <div className="detail-row">
-                  <span>Scope</span>
-                  <strong>{selectedTarget.scope}</strong>
-                </div>
-                <div className="detail-row">
-                  <span>Ports</span>
-                  <strong>{selectedTarget.ports || 'Default'}</strong>
-                </div>
-                <div className="detail-row">
-                  <span>Profile</span>
-                  <strong>{selectedTarget.profile}</strong>
-                </div>
-                <div className="detail-row">
-                  <span>Schedule</span>
-                  <strong>{selectedTarget.schedule}</strong>
-                </div>
-                <div className="detail-row">
-                  <span>Last run</span>
-                  <strong>{selectedTarget.lastRun}</strong>
-                </div>
-                <div className="detail-row">
-                  <span>Risk</span>
-                  <strong>{selectedTarget.risk}</strong>
-                </div>
+              <div className="auth-footer">
+                <button className="button ghost" type="button" onClick={() => setTargetsPage((page) => Math.max(1, page - 1))} disabled={currentPage <= 1}>
+                  Previous
+                </button>
+                <span className="meta-text">{currentPage} / {totalPages}</span>
+                <button className="button ghost" type="button" onClick={() => setTargetsPage((page) => Math.min(totalPages, page + 1))} disabled={currentPage >= totalPages}>
+                  Next
+                </button>
               </div>
-            ) : (
-              <div className="empty-state detail-empty">
-                <strong>No active targets.</strong>
-                <p>Use New Target to add an IP, range, or group.</p>
-              </div>
-              )}
-            </article>
-          </aside>
+            ) : null}
+          </article>
+        </div>
         </section>
       </>
     )
   }
 
   function renderScansView() {
+    const perPage = 5
+    const totalPages = Math.max(1, Math.ceil(runs.length / perPage))
+    const currentPage = Math.min(scansPage, totalPages)
+    const pagedRuns = runs.slice((currentPage - 1) * perPage, currentPage * perPage)
+
     return (
       <>
-        <section className="scan-depth-strip">
-          {(['Quick', 'Balanced', 'Deep'] as Profile[]).map((profile) => (
-            <button
-              key={profile}
-              type="button"
-              className={scanDepth === profile ? 'toggle-pill active' : 'toggle-pill'}
-              onClick={() => setScanDepth(profile)}
-            >
-              {profile}
-            </button>
-          ))}
-          <span className="scan-depth-note">Choose scan depth before launch.</span>
-        </section>
-
-        <section className="workspace-grid">
+        <section className="workspace-grid scans-layout">
           <div className="workspace-column overview-column">
             <article className="console-card overview-primary-card">
               <div className="card-head">
@@ -2059,7 +2702,7 @@ function App() {
                   <span className="section-tag">Scans</span>
                   <h2>Recent Runs</h2>
                 </div>
-                <div className="card-tools">
+                <div className="card-tools findings-card-tools">
                   <button className="card-action card-action-danger" type="button" onClick={removeSelectedRun}>
                     Remove
                   </button>
@@ -2071,8 +2714,12 @@ function App() {
 
               {runs.length ? (
                 <div className="run-list">
-                  {runs.map((run) => (
-                    <article
+                {pagedRuns.map((run) => {
+                  const runTarget = (typeof run.targetId === 'number' ? targets.find((target) => target.id === run.targetId) : undefined)
+                    ?? targets.find((target) => target.name === run.target)
+                    ?? selectedTarget
+                  return (
+                  <article
                       key={run.id}
                       className={run.id === selectedRunId ? 'run-row active' : 'run-row'}
                       onClick={() => setSelectedRunId(run.id)}
@@ -2080,8 +2727,8 @@ function App() {
                       tabIndex={0}
                       onKeyDown={(event) => activateOnKeyDown(event, () => setSelectedRunId(run.id))}
                     >
-                      <div className="run-main">
-                        <strong>{run.target}</strong>
+                    <div className="run-main">
+                        <strong>{run.targetLabel ?? run.target}</strong>
                         <div className="run-badges">
                           <span className={`tag tag-${tagClass(run.status)}`}>{run.status}</span>
                           <span className={`tag tag-${run.profile.toLowerCase()}`}>{run.profile}</span>
@@ -2093,16 +2740,41 @@ function App() {
                           {run.startedAt}
                         </span>
                         <span>
+                          <strong>Scope</strong>
+                          {run.scope || runTarget.scope}
+                        </span>
+                        <span>
                           <strong>Duration</strong>
                           {run.duration}
+                        </span>
+                        <span>
+                          <strong>Run count</strong>
+                          {run.runCount ?? runTarget.runCount ?? 0}
                         </span>
                         <span className="delta-cell">
                           <strong>Delta</strong>
                           {`+${run.newCount} / -${run.fixedCount} / ${run.reopenedCount}`}
                         </span>
                       </div>
+                      <div className="run-actions">
+                        <button
+                          className="button ghost compact-button"
+                          type="button"
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            void startScanForTarget(
+                              runTarget,
+                              normalizeProfile(run.profile),
+                              { source: 'manual' },
+                            )
+                          }}
+                        >
+                          Rerun
+                        </button>
+                      </div>
                     </article>
-                  ))}
+                  )
+                })}
                 </div>
               ) : (
                 <div className="empty-state">
@@ -2110,110 +2782,54 @@ function App() {
                   <p>Launch a new scan to repopulate the timeline.</p>
                 </div>
               )}
+
+              {runs.length ? (
+                <div className="auth-footer">
+                  <button className="button ghost" type="button" onClick={() => setScansPage((page) => Math.max(1, page - 1))} disabled={currentPage <= 1}>
+                    Previous
+                  </button>
+                  <span className="meta-text">{currentPage} / {totalPages}</span>
+                  <button className="button ghost" type="button" onClick={() => setScansPage((page) => Math.min(totalPages, page + 1))} disabled={currentPage >= totalPages}>
+                    Next
+                  </button>
+                </div>
+              ) : null}
             </article>
           </div>
 
-          <aside className="workspace-side overview-side">
-            <article className="console-card overview-side-card">
-              <div className="card-head">
-                <div>
-                  <span className="section-tag">Details</span>
-                  <h2>Run details</h2>
-                </div>
-              </div>
-
-              {selectedRun ? (
-                <div className="detail-body">
-                  <div className="detail-row">
-                    <span>Target</span>
-                    <strong>{selectedRun.target}</strong>
-                  </div>
-                  <div className="detail-row">
-                    <span>Status</span>
-                    <strong>{selectedRun.status}</strong>
-                  </div>
-                  <div className="detail-row">
-                    <span>Profile</span>
-                    <strong>{selectedRun.profile}</strong>
-                  </div>
-                  <div className="detail-row">
-                    <span>Started</span>
-                    <strong>{selectedRun.startedAt}</strong>
-                  </div>
-                  <div className="detail-row">
-                    <span>Duration</span>
-                    <strong>{selectedRun.duration}</strong>
-                  </div>
-                  <div className="detail-row">
-                    <span>Score</span>
-                    <strong>{selectedRun.score}</strong>
-                  </div>
-                  <div className="detail-row">
-                    <span>Scope</span>
-                    <strong>{selectedRunScope}</strong>
-                  </div>
-                  <div className="detail-row">
-                    <span>Ports</span>
-                    <strong>{selectedRunPorts || 'Default'}</strong>
-                  </div>
-                  <div className="detail-row">
-                    <span>Schedule</span>
-                    <strong>{selectedRunSchedule}</strong>
-                  </div>
-                </div>
-              ) : (
-                <div className="empty-state">
-                  <strong>No run selected.</strong>
-                  <p>Launch or select a scan to inspect its state.</p>
-                </div>
-              )}
-            </article>
-          </aside>
         </section>
       </>
     )
   }
 
   function renderVulnerabilitiesView() {
+    const vulnerabilityLifecycleTarget = selectedRunTarget ?? selectedTarget
+    const perPage = 5
+    const totalPages = Math.max(1, Math.ceil(selectedRunFindings.length / perPage))
+    const currentPage = Math.min(findingsPage, totalPages)
+    const pagedFindings = selectedRunFindings.slice((currentPage - 1) * perPage, currentPage * perPage)
+
     return (
       <>
-        <section className="metric-strip">
-          <article className="metric-block">
-            <span>Critical</span>
-            <strong>{metrics.critical}</strong>
-            <p>Immediate action required.</p>
-          </article>
-          <article className="metric-block">
-            <span>High</span>
-            <strong>{metrics.high}</strong>
-            <p>Important exposed weaknesses.</p>
-          </article>
-          <article className="metric-block">
-            <span>Medium</span>
-            <strong>{metrics.medium}</strong>
-            <p>Needs attention in the next cycle.</p>
-          </article>
-          <article className="metric-block">
-            <span>Low</span>
-            <strong>{metrics.low}</strong>
-            <p>Lower risk but still tracked.</p>
-          </article>
-        </section>
+        {renderSeverityStrip()}
 
         <section className="workspace-grid vulnerabilities-layout">
           <div className="workspace-column vulnerabilities-column">
-            <article className="console-card vulnerabilities-card">
+            <article className="console-card vulnerabilities-card vulnerabilities-main-card">
               <div className="card-head">
                 <div>
                   <span className="section-tag">Vulnerabilities</span>
-                  <h2>Findings Table</h2>
+                  <h2>Targets</h2>
                 </div>
-                <div className="card-tools">
-                  <label className="field toolbar-field">
+                <div className="card-tools findings-card-tools vulnerabilities-toolbar">
+                  <label className="field toolbar-field vulnerabilities-scan-field">
                     <span>Scan</span>
                     <select
                       value={selectedRun?.id ?? ''}
-                      onChange={(event) => setSelectedRunId(Number(event.target.value))}
+                      onChange={(event) => {
+                        setSelectedRunId(Number(event.target.value))
+                        setFindingsPage(1)
+                      }}
                       disabled={!runs.length}
                       aria-label="Select scan for findings"
                     >
@@ -2228,15 +2844,58 @@ function App() {
                       )}
                     </select>
                   </label>
-                  <button className="card-action card-action-danger" type="button" onClick={removeSelectedFinding}>
-                    Remove
-                  </button>
+                  <div className="vulnerabilities-toolbar-actions">
+                    <button
+                      className="card-action vulnerabilities-primary-action"
+                      type="button"
+                      onClick={() => {
+                        if (!vulnerabilityLifecycleTarget) {
+                          return
+                        }
+                        setSelectedTargetId(vulnerabilityLifecycleTarget.id)
+                        setLifecycleAnalyticsTargetId(vulnerabilityLifecycleTarget.id)
+                        setModalKind('lifecycle-analytics')
+                      }}
+                      disabled={!vulnerabilityLifecycleTarget}
+                    >
+                      Open lifecycle
+                    </button>
+                    <button className="card-action card-action-danger vulnerabilities-danger-action" type="button" onClick={removeSelectedFinding}>
+                      Remove
+                    </button>
+                  </div>
                 </div>
               </div>
 
+              {selectedRun ? (
+                <div className="status-summary">
+                  <div className="status-summary-block">
+                    <span className="status-summary-title">Selected Scan</span>
+                    <div className="status-grid lifecycle-grid selected-scan-grid">
+                      <article className="status-tile selected-scan-tile">
+                        <span>Target</span>
+                        <strong>{vulnerabilityLifecycleTarget?.projectTitle ?? selectedRun.target}</strong>
+                      </article>
+                      <article className="status-tile selected-scan-tile">
+                        <span>Findings</span>
+                        <strong>{selectedRunFindings.length}</strong>
+                      </article>
+                      <article className="status-tile selected-scan-tile">
+                        <span>Open</span>
+                        <strong>{selectedRunFindings.filter((finding) => finding.status !== 'Fixed').length}</strong>
+                      </article>
+                      <article className="status-tile selected-scan-tile">
+                        <span>Fixed</span>
+                        <strong>{selectedRunFindings.filter((finding) => finding.status === 'Fixed').length}</strong>
+                      </article>
+                    </div>
+                  </div>
+                </div>
+              ) : null}
+
               {selectedRunFindings.length ? (
                 <div className="finding-list">
-                  {selectedRunFindings.map((finding) => (
+                  {pagedFindings.map((finding) => (
                     <article
                       key={finding.id}
                       className={finding.id === selectedFindingId ? 'finding-row active' : 'finding-row'}
@@ -2247,7 +2906,7 @@ function App() {
                     >
                       <div className="finding-main">
                         <strong>{finding.title}</strong>
-                        <span>{finding.summary}</span>
+                        <span>{(targets.find((target) => target.id === (finding.targetId ?? selectedRunTarget?.id))?.projectTitle ?? selectedRunTarget?.projectTitle ?? selectedRun?.target) || 'Unmapped target'}</span>
                       </div>
                       <div className="finding-meta">
                         <span>
@@ -2271,6 +2930,11 @@ function App() {
                           {finding.lastSeen}
                         </span>
                       </div>
+                      <div className="intel-note">
+                        <strong>Finding details</strong>
+                        <p>{finding.summary}</p>
+                        <p>{finding.remediation}</p>
+                      </div>
                     </article>
                   ))}
                 </div>
@@ -2280,278 +2944,547 @@ function App() {
                   <p>Select a different scan from this card or launch a new one.</p>
                 </div>
               )}
+
+              {selectedRunFindings.length ? (
+                <div className="auth-footer">
+                  <button className="button ghost" type="button" onClick={() => setFindingsPage((page) => Math.max(1, page - 1))} disabled={currentPage <= 1}>
+                    Previous
+                  </button>
+                  <span className="meta-text">{currentPage} / {totalPages}</span>
+                  <button className="button ghost" type="button" onClick={() => setFindingsPage((page) => Math.min(totalPages, page + 1))} disabled={currentPage >= totalPages}>
+                    Next
+                  </button>
+                </div>
+              ) : null}
             </article>
           </div>
-
-          <aside className="workspace-side vulnerabilities-side">
-            <article className="console-card inspector-card vulnerabilities-card">
-              <div className="card-head">
-                <div>
-                  <span className="section-tag">Inspector</span>
-                  <h2>Finding details</h2>
-                </div>
-              </div>
-
-              {selectedFinding ? (
-                <div className="inspector-body">
-                  <div className="inspector-title">
-                    <strong>{selectedFinding.title}</strong>
-                    <div className="inspector-tags">
-                      <span className={`tag tag-${selectedFinding.severity.toLowerCase()}`}>{selectedFinding.severity}</span>
-                      <span className={`tag tag-status-${tagClass(selectedFinding.status)}`}>{selectedFinding.status}</span>
-                    </div>
-                  </div>
-
-                  <div className="inspector-meta">
-                    <span>Asset: {selectedFinding.asset}</span>
-                    <span>Port: {selectedFinding.port}</span>
-                    <span>First seen: {selectedFinding.firstSeen}</span>
-                    <span>Last seen: {selectedFinding.lastSeen}</span>
-                  </div>
-
-                  <p>{selectedFinding.summary}</p>
-
-                  <div className="remediation-box">
-                    <span>Recommended remediation</span>
-                    <p>{selectedFinding.remediation}</p>
-                  </div>
-                </div>
-              ) : (
-                <div className="empty-state">
-                  <strong>No finding selected.</strong>
-                  <p>Pick a row from the list to inspect the details.</p>
-                </div>
-              )}
-            </article>
-          </aside>
-
-          <article className="console-card lifecycle-summary-card">
-            <div className="card-head">
-              <div>
-                <span className="section-tag">Lifecycle</span>
-                <h2>Status Summary</h2>
-              </div>
-              <div className="card-tools">
-                <button className="card-action card-action-danger" type="button" onClick={removeSelectedFinding}>
-                  Remove
-                </button>
-                <button className="card-action" type="button" onClick={() => refreshConsoleState('Lifecycle refreshed.')}>
-                  Refresh
-                </button>
-              </div>
-            </div>
-
-            <div className="status-summary">
-              <div className="status-summary-block">
-                <span className="status-summary-title">Severity</span>
-                <div className="status-grid severity-grid">
-                  <article className="status-tile">
-                    <span>Critical</span>
-                    <strong>{metrics.critical}</strong>
-                  </article>
-                  <article className="status-tile">
-                    <span>High</span>
-                    <strong>{metrics.high}</strong>
-                  </article>
-                  <article className="status-tile">
-                    <span>Medium</span>
-                    <strong>{metrics.medium}</strong>
-                  </article>
-                  <article className="status-tile">
-                    <span>Low</span>
-                    <strong>{metrics.low}</strong>
-                  </article>
-                </div>
-              </div>
-
-              <div className="status-summary-block">
-                <span className="status-summary-title">Lifecycle</span>
-                <div className="status-grid lifecycle-grid">
-                  <article className="status-tile">
-                    <span>New</span>
-                    <strong>{selectedRunFindings.filter((finding) => finding.status === 'New').length}</strong>
-                  </article>
-                  <article className="status-tile">
-                    <span>Open</span>
-                    <strong>{metrics.open}</strong>
-                  </article>
-                  <article className="status-tile">
-                    <span>Fixed</span>
-                    <strong>{metrics.fixed}</strong>
-                  </article>
-                </div>
-              </div>
-            </div>
-          </article>
         </section>
       </>
     )
   }
 
   function renderThreatIntelView() {
+    const severityWeight: Record<Severity, number> = {
+      Critical: 4,
+      High: 3,
+      Medium: 2,
+      Low: 1,
+    }
+    const readThreatTime = (value: string | null) => {
+      if (!value) {
+        return 0
+      }
+      const timestamp = Date.parse(value)
+      return Number.isNaN(timestamp) ? 0 : timestamp
+    }
+    const sortedItems = [...threatIntel.items].sort((left, right) => {
+      const leftScore = severityWeight[left.severity] * 100 + (left.knownExploited ? 35 : 0) + Math.round((left.epss ?? 0) * 100)
+      const rightScore = severityWeight[right.severity] * 100 + (right.knownExploited ? 35 : 0) + Math.round((right.epss ?? 0) * 100)
+      const scoreDelta = rightScore - leftScore
+      if (scoreDelta !== 0) {
+        return scoreDelta
+      }
+      return readThreatTime(right.addedAt ?? right.publishedAt) - readThreatTime(left.addedAt ?? left.publishedAt)
+    })
+    const sourceCount = threatIntel.sources.length
+    const readySources = threatIntel.sources.filter((source) => source.status === 'ready').length
+    const exposedItems = sortedItems.filter((item) => targets.some((target) => targetMatchesThreat(target, item)))
+    const filteredItems = sortedItems.filter((item) => {
+      if (!threatSearch.trim()) {
+        return true
+      }
+      const query = threatSearch.trim().toLowerCase()
+      return [
+        item.cveId,
+        item.title,
+        item.vendor,
+        item.product,
+        item.summary,
+      ].join(' ').toLowerCase().includes(query)
+    })
+    const perPage = 4
+    const totalPages = Math.max(1, Math.ceil(filteredItems.length / perPage))
+    const currentPage = Math.min(threatPage, totalPages)
+    const pagedItems = filteredItems.slice((currentPage - 1) * perPage, currentPage * perPage)
+    const priorityItems = exposedItems
+      .filter((item) => item.severity === 'Critical' || item.knownExploited || (item.epss ?? 0) >= 0.2)
+    const priorityPerPage = 4
+    const priorityTotalPages = Math.max(1, Math.ceil(priorityItems.length / priorityPerPage))
+    const priorityCurrentPage = Math.min(priorityPage, priorityTotalPages)
+    const pagedPriorityItems = priorityItems.slice((priorityCurrentPage - 1) * priorityPerPage, priorityCurrentPage * priorityPerPage)
+
     return (
-      <section className="workspace-grid reports-layout">
-        <div className="workspace-column reports-column">
-          <article className="console-card reports-card threat-intel-main-card">
-            <div className="card-head">
+      <section className="workspace-grid intel-view threat-view">
+        <div className="workspace-column">
+          <article className="console-card intel-primary-card">
+            <div className="card-head intel-toolbar">
               <div>
-                <span className="section-tag">Threat Intelligence</span>
-                <h2>Zero-day brokerage</h2>
+                <span className="section-tag">Threat Intel</span>
+                <h2>Exposure command panel</h2>
+                <p className="intel-toolbar-copy">
+                  Prioritized advisories are compared against your configured target identifiers so you can review likely relevance without a separate manual watchlist.
+                </p>
               </div>
-              <div className="card-tools">
+              <div className="card-tools intel-toolbar-tools">
+                <div className="intel-toolbar-meta" aria-label="Threat intelligence state">
+                  <article className="intel-toolbar-pill">
+                    <span>Feeds ready</span>
+                    <strong>{readySources}/{sourceCount || 0}</strong>
+                  </article>
+                  <article className="intel-toolbar-pill">
+                    <span>Matched to targets</span>
+                    <strong>{exposedItems.length}</strong>
+                  </article>
+                </div>
                 <button className="button ghost compact-button" type="button" onClick={refreshThreatIntelFeed}>
                   Refresh feeds
                 </button>
               </div>
             </div>
 
-            <div className="settings-body">
-              <article className="console-card intelligence-card">
-                <div className="intelligence-body">
-                  <div className="intelligence-copy">
-                    <p>
-                      Automated monitoring of exploit-vendor channels, restricted vulnerability-market discussions, and zero-day brokerage signals to
-                      surface defensive intelligence faster than manual analyst review.
-                    </p>
-                    <div className="powered-badges">
-                      <span>Exploit market watch</span>
-                      <span>Early exposure signals</span>
-                      <span>Analyst acceleration</span>
+            <div className="intel-card-body">
+              <section className="intel-stat-grid" aria-label="Threat intelligence summary">
+                <article className="intel-stat">
+                  <span>Total items</span>
+                  <strong>{threatIntel.summary.total}</strong>
+                  <p>All cached advisories and CVEs.</p>
+                </article>
+                <article className="intel-stat">
+                  <span>Exploited</span>
+                  <strong>{threatIntel.summary.knownExploited}</strong>
+                  <p>Already tied to active exploitation.</p>
+                </article>
+                <article className="intel-stat">
+                  <span>Critical</span>
+                  <strong>{threatIntel.summary.critical}</strong>
+                  <p>Highest-severity issues in the feed.</p>
+                </article>
+                <article className="intel-stat">
+                  <span>High</span>
+                  <strong>{threatIntel.summary.high}</strong>
+                  <p>High-priority items needing review.</p>
+                </article>
+                <article className="intel-stat">
+                  <span>Target matches</span>
+                  <strong>{exposedItems.length}</strong>
+                  <p>Advisories with target-term matches.</p>
+                </article>
+                <article className="intel-stat">
+                  <span>Results</span>
+                  <strong>{filteredItems.length}</strong>
+                  <p>Prioritized stream.</p>
+                </article>
+              </section>
+
+              <section className="intel-body-grid">
+                <article className="intel-section intel-side-section intel-section-full">
+                  <div className="intel-section-head">
+                    <div>
+                      <span className="section-tag">Exposure view</span>
+                      <h3>Mapped targets</h3>
+                    </div>
+                    <span className="meta-text">{targets.length}</span>
+                  </div>
+
+                  {targets.length ? (
+                    <div className="intel-scroll intel-watchlist-list">
+                      {targets.map((target) => {
+                        const targetHits = sortedItems.filter((item) => targetMatchesThreat(target, item))
+                        return (
+                          <div key={target.id} className="intel-watchlist-chip">
+                            <span>{target.projectTitle} · {target.ip}</span>
+                            <strong>{targetHits.length}</strong>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  ) : (
+                    <div className="empty-state intel-empty intel-empty-compact">
+                      <strong>No targets configured yet.</strong>
+                      <p>Create targets first to map advisories against your systems.</p>
+                    </div>
+                  )}
+                </article>
+
+                <article className="intel-section intel-side-section intel-section-full">
+                  <div className="intel-section-head">
+                    <div>
+                      <span className="section-tag">Immediate actions</span>
+                      <h3>Analyst focus</h3>
                     </div>
                   </div>
-                </div>
-              </article>
 
-              <div className="status-summary">
-                <div className="status-summary-block">
-                  <span className="status-summary-title">Signal Summary</span>
-                  <div className="status-grid severity-grid">
-                    <article className="status-tile">
-                      <span>Total items</span>
-                      <strong>{threatIntel.summary.total}</strong>
-                    </article>
-                    <article className="status-tile">
-                      <span>Known exploited</span>
-                      <strong>{threatIntel.summary.knownExploited}</strong>
-                    </article>
-                    <article className="status-tile">
-                      <span>Critical</span>
-                      <strong>{threatIntel.summary.critical}</strong>
-                    </article>
-                    <article className="status-tile">
-                      <span>Watchlist hits</span>
-                      <strong>{threatIntel.summary.watchlistMatches}</strong>
-                    </article>
-                  </div>
-                </div>
-              </div>
-
-            </div>
-
-            {threatIntel.items.length ? (
-              <div className="schedule-list threat-intel-list">
-                {threatIntel.items.map((item) => (
-                  <article key={item.id} className="schedule-row threat-row">
-                    <div className="schedule-main">
-                      <strong>{item.cveId || item.title}</strong>
-                      <span>{item.title !== item.cveId ? item.title : item.summary}</span>
-                    </div>
-                    <div className="threat-meta-grid">
-                      <span>
-                        <strong>Severity</strong>
-                        <span className={`tag tag-${item.severity.toLowerCase()}`}>{item.severity}</span>
-                      </span>
-                      <span>
-                        <strong>EPSS</strong>
-                        {item.epss != null ? `${(item.epss * 100).toFixed(2)}%` : 'Unavailable'}
-                      </span>
-                      <span>
-                        <strong>Exploited</strong>
-                        {item.knownExploited ? 'Yes' : 'No'}
-                      </span>
-                      <span>
-                        <strong>Published</strong>
-                        {item.publishedAt ? formatShortDate(item.publishedAt) : 'Unknown'}
-                      </span>
-                    </div>
-                    <p className="threat-summary">{item.summary}</p>
-                    <div className="powered-badges">
-                      {(item.sources ?? [item.source]).map((source) => (
-                        <span key={`${item.id}-${source}`}>{source}</span>
+                  {pagedPriorityItems.length ? (
+                    <div className="intel-scroll intel-health-list">
+                      {pagedPriorityItems.map((item) => (
+                        <article key={item.id} className="intel-health-card">
+                          <div className="intel-item-head">
+                            <div className="intel-item-title">
+                              <span className="intel-micro-label">{item.cveId || 'Advisory'}</span>
+                              <strong>{item.title}</strong>
+                            </div>
+                            <span className={`tag tag-${item.severity.toLowerCase()}`}>{item.severity}</span>
+                          </div>
+                          <div className="intel-chip-row">
+                            {item.knownExploited ? <span className="intel-chip intel-chip-alert">known exploited</span> : null}
+                            {targets.filter((target) => targetMatchesThreat(target, item)).map((target) => (
+                              <span key={`${item.id}-${target.id}`} className="intel-chip intel-chip-alert">
+                                {target.projectTitle}
+                              </span>
+                            ))}
+                          </div>
+                        </article>
                       ))}
-                      {item.vendor ? <span>{item.vendor}</span> : null}
-                      {item.product ? <span>{item.product}</span> : null}
-                      {(item.matchedWatchlist ?? []).map((keyword) => (
-                        <span key={`${item.id}-${keyword}`}>watchlist: {keyword}</span>
-                      ))}
                     </div>
-                    <div className="powered-actions">
-                      <a className="button ghost compact-button powered-link" href={item.link} target="_blank" rel="noreferrer">
-                        Open advisory
-                      </a>
+                  ) : (
+                    <div className="empty-state intel-empty intel-empty-compact">
+                      <strong>No target-related advisories yet.</strong>
+                      <p>Refresh feeds after scans so the focus queue can map advisories to your targets.</p>
                     </div>
-                  </article>
-                ))}
-              </div>
-            ) : (
-              <div className="empty-state">
-                <strong>No intelligence items cached.</strong>
-                <p>Use Refresh feeds to populate the local threat-monitoring cache.</p>
-              </div>
-            )}
-          </article>
-        </div>
+                  )}
 
-        <aside className="workspace-side reports-side">
-          <article className="console-card reports-card threat-intel-side-card">
-            <div className="card-head">
-              <div>
-                <span className="section-tag">Source Health</span>
-                <h2>Feed Status</h2>
-              </div>
-            </div>
+                  {priorityItems.length ? (
+                    <div className="auth-footer">
+                      <button className="button ghost" type="button" onClick={() => setPriorityPage((page) => Math.max(1, page - 1))} disabled={priorityCurrentPage <= 1}>
+                        Previous
+                      </button>
+                      <span className="meta-text">{priorityCurrentPage} / {priorityTotalPages}</span>
+                      <button className="button ghost" type="button" onClick={() => setPriorityPage((page) => Math.min(priorityTotalPages, page + 1))} disabled={priorityCurrentPage >= priorityTotalPages}>
+                        Next
+                      </button>
+                    </div>
+                  ) : null}
+                </article>
 
-            <div className="schedule-list threat-sources-list">
-              {threatIntel.sources.map((source) => (
-                <article key={source.key} className="schedule-row threat-source-row">
-                  <div className="schedule-main">
-                    <strong>{source.label}</strong>
-                    <span>{source.detail}</span>
+                <article className="intel-section intel-list-card intel-section-full">
+                  <div className="intel-section-head">
+                    <div>
+                      <span className="section-tag">Advisory stream</span>
+                      <h3>Prioritized search</h3>
+                      <p>Filtered by CVE, vendor, product, or summary and annotated when target terms are matched.</p>
+                    </div>
+                    <span className="meta-text">{filteredItems.length} visible items</span>
                   </div>
-                  <div className="threat-meta-grid">
-                    <span>
-                      <strong>Status</strong>
-                      <span className={`tag tag-status-${tagClass(source.status)}`}>{source.status}</span>
-                    </span>
-                    <span>
-                      <strong>Updated</strong>
-                      {source.lastUpdatedAt ? formatShortDate(source.lastUpdatedAt) : 'Not yet'}
-                    </span>
+
+                  <div className="intel-watchlist-form">
+                    <label className="field">
+                      <span>Search advisories</span>
+                      <input
+                        type="text"
+                        value={threatSearch}
+                        onChange={(event) => {
+                          setThreatSearch(event.target.value)
+                          setThreatPage(1)
+                        }}
+                        placeholder="cve, vendor, product, exploit, exchange"
+                      />
+                    </label>
+                  </div>
+
+                  {pagedItems.length ? (
+                    <div className="intel-scroll intel-item-list">
+                      {pagedItems.map((item) => {
+                        const mappedTargets = targets.filter((target) => targetMatchesThreat(target, item))
+                        return (
+                        <article key={item.id} className="intel-item-card">
+                          <div className="intel-item-head">
+                            <div className="intel-item-title">
+                              <span className="intel-micro-label">{item.cveId || 'Advisory'}</span>
+                              <strong>{item.title}</strong>
+                            </div>
+                            <div className="intel-badge-row">
+                              <span className={`tag tag-${item.severity.toLowerCase()}`}>{item.severity}</span>
+                              {item.knownExploited ? <span className="tag intel-hot-tag">KEV</span> : null}
+                              {mappedTargets.length ? <span className="tag tag-running">Target matched</span> : null}
+                            </div>
+                          </div>
+
+                          <div className="intel-meta-grid">
+                            <span>
+                              <strong>Vendor</strong>
+                              {item.vendor || 'Unknown'}
+                            </span>
+                            <span>
+                              <strong>Product</strong>
+                              {item.product || 'Unknown'}
+                            </span>
+                            <span>
+                              <strong>EPSS</strong>
+                              {item.epss != null ? `${(item.epss * 100).toFixed(2)}%` : 'Unavailable'}
+                            </span>
+                            <span>
+                              <strong>Published</strong>
+                              {item.publishedAt ? formatShortDate(item.publishedAt) : 'Unknown'}
+                            </span>
+                          </div>
+
+                          <p className="intel-item-summary">{item.summary}</p>
+
+                          <div className="intel-chip-row">
+                            {(item.sources ?? [item.source]).map((source) => (
+                              <span key={`${item.id}-${source}`} className="intel-chip">
+                                {source}
+                              </span>
+                            ))}
+                            {mappedTargets.map((target) => (
+                              <span key={`${item.id}-${target.id}`} className="intel-chip intel-chip-alert">
+                                target: {target.projectTitle}
+                              </span>
+                            ))}
+                          </div>
+
+                          <div className="intel-item-footer">
+                            <span>{item.remediation || 'Review vendor remediation guidance before closure.'}</span>
+                            <a className="button ghost compact-button powered-link" href={item.link} target="_blank" rel="noreferrer">
+                              Open advisory
+                            </a>
+                          </div>
+                        </article>
+                        )
+                      })}
+                    </div>
+                  ) : (
+                    <div className="empty-state intel-empty">
+                      <strong>No intelligence items matched.</strong>
+                      <p>Refresh feeds or change the search query.</p>
+                    </div>
+                  )}
+
+                  <div className="auth-footer">
+                    <button className="button ghost" type="button" onClick={() => setThreatPage((current) => Math.max(1, current - 1))} disabled={currentPage <= 1}>
+                      Previous
+                    </button>
+                    <span className="meta-text">{currentPage} / {totalPages}</span>
+                    <button className="button ghost" type="button" onClick={() => setThreatPage((current) => Math.min(totalPages, current + 1))} disabled={currentPage >= totalPages}>
+                      Next
+                    </button>
                   </div>
                 </article>
-              ))}
-            </div>
-
-            <div className="detail-body">
-              <div className="detail-row">
-                <span>Last refresh</span>
-                <strong>{threatIntel.lastUpdatedAt ? formatShortDate(threatIntel.lastUpdatedAt) : 'Not yet'}</strong>
-              </div>
-              <div className="detail-row">
-                <span>Last attempt</span>
-                <strong>{threatIntel.lastAttemptedAt ? formatShortDate(threatIntel.lastAttemptedAt) : 'Not yet'}</strong>
-              </div>
-              <div className="detail-row">
-                <span>Watchlist terms</span>
-                <strong>{threatIntel.watchlist.length || 'None'}</strong>
-              </div>
-              <div className="detail-row">
-                <span>Last error</span>
-                <strong>{threatIntel.lastError || 'None'}</strong>
-              </div>
+              </section>
             </div>
           </article>
-        </aside>
+        </div>
+      </section>
+    )
+  }
+
+  function renderLeakWatchView() {
+    const sortedSignals = [...credentialSurveillance.items].sort((left, right) => {
+      const leftTime = left.collectedAt ? new Date(left.collectedAt).getTime() : 0
+      const rightTime = right.collectedAt ? new Date(right.collectedAt).getTime() : 0
+      return rightTime - leftTime
+    })
+    const confirmedSignals = sortedSignals.filter((item) => item.confidence === 'confirmed').length
+    const possibleSignals = sortedSignals.filter((item) => item.confidence === 'possible').length
+    const matchedTerms = new Set(sortedSignals.flatMap((item) => item.matchedTerms))
+    const sourceReadyCount = credentialSurveillance.sources.filter((source) => source.status === 'ready').length
+    const sourceErrorCount = credentialSurveillance.sources.filter((source) => source.status === 'error').length
+    const perPage = 5
+    const totalPages = Math.max(1, Math.ceil(sortedSignals.length / perPage))
+    const currentPage = Math.min(leakSignalsPage, totalPages)
+    const pagedSignals = sortedSignals.slice((currentPage - 1) * perPage, currentPage * perPage)
+
+    return (
+      <section className="workspace-grid intel-view leak-view">
+        <div className="workspace-column">
+          <article className="console-card intel-primary-card">
+            <div className="card-head intel-toolbar">
+              <div>
+                <span className="section-tag">Leak Watch</span>
+                <h2>Credential surveillance</h2>
+                <p className="intel-toolbar-copy">
+                  A single dense review queue for exposed-credential chatter, breach mentions, combo-list references, and dark-web collection hits.
+                </p>
+              </div>
+              <div className="card-tools intel-toolbar-tools">
+                <div className="intel-toolbar-meta" aria-label="Leak watch state">
+                  <article className="intel-toolbar-pill">
+                    <span>Last refresh</span>
+                    <strong>{credentialSurveillance.lastUpdatedAt ? formatShortDate(credentialSurveillance.lastUpdatedAt) : 'Not yet'}</strong>
+                  </article>
+                  <article className="intel-toolbar-pill">
+                    <span>Sources ready</span>
+                    <strong>{sourceReadyCount}/{credentialSurveillance.sources.length}</strong>
+                  </article>
+                </div>
+                <button className="button ghost compact-button" type="button" onClick={refreshCredentialSurveillanceFeed}>
+                  Refresh signals
+                </button>
+              </div>
+            </div>
+
+            <div className="intel-card-body">
+              <section className="intel-stat-grid" aria-label="Credential surveillance summary">
+                <article className="intel-stat">
+                  <span>Signals cached</span>
+                  <strong>{credentialSurveillance.summary.total}</strong>
+                  <p>Current queue ready for analyst review.</p>
+                </article>
+                <article className="intel-stat">
+                  <span>Confirmed hits</span>
+                  <strong>{confirmedSignals}</strong>
+                  <p>Signals marked as confirmed exposures.</p>
+                </article>
+                <article className="intel-stat">
+                  <span>Matched terms</span>
+                  <strong>{matchedTerms.size}/{credentialSurveillance.watchlist.length}</strong>
+                  <p>Unique watch terms seen in the queue.</p>
+                </article>
+                <article className="intel-stat">
+                  <span>High severity</span>
+                  <strong>{credentialSurveillance.summary.highSeverity}</strong>
+                  <p>Signals needing immediate escalation.</p>
+                </article>
+                <article className="intel-stat">
+                  <span>Possible</span>
+                  <strong>{possibleSignals}</strong>
+                  <p>Awaiting analyst review.</p>
+                </article>
+                <article className="intel-stat">
+                  <span>Feed errors</span>
+                  <strong>{sourceErrorCount}</strong>
+                  <p>{sourceErrorCount ? 'Some sources need attention.' : 'No source errors recorded.'}</p>
+                </article>
+              </section>
+
+              <section className="intel-body-grid">
+                <article className="intel-section intel-side-section intel-section-full">
+                  <div className="intel-section-head">
+                    <div>
+                      <span className="section-tag">Watchlist</span>
+                      <h3>Tracked terms</h3>
+                    </div>
+                    <span className="meta-text">{credentialSurveillance.watchlist.length}</span>
+                  </div>
+
+                  <div className="intel-watchlist-form">
+                    <label className="field">
+                      <span>Add domain, email, brand, or hostname</span>
+                      <input
+                        type="text"
+                        value={credentialTermDraft}
+                        onChange={(event) => setCredentialTermDraft(event.target.value)}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter') {
+                            event.preventDefault()
+                            void addCredentialWatchTerm()
+                          }
+                        }}
+                        placeholder="example.com or security@example.com"
+                      />
+                    </label>
+                    <button className="button primary" type="button" onClick={addCredentialWatchTerm} disabled={isUpdatingCredentialWatchlist}>
+                      Add term
+                    </button>
+                  </div>
+
+                  {credentialSurveillance.watchlist.length ? (
+                    <div className="intel-scroll intel-watchlist-list">
+                      {credentialSurveillance.watchlist.map((term) => (
+                        <div key={term} className="intel-watchlist-chip">
+                          <span>{term}</span>
+                          <button className="tag-remove" type="button" onClick={() => removeCredentialWatchTerm(term)} aria-label={`Remove ${term}`} disabled={isUpdatingCredentialWatchlist}>
+                            ×
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="empty-state intel-empty intel-empty-compact">
+                      <strong>No monitored terms yet.</strong>
+                      <p>Add a domain, email, brand, or internal identifier to start surveillance.</p>
+                    </div>
+                  )}
+                </article>
+
+                <article className="intel-section intel-list-card">
+                  <div className="intel-section-head">
+                    <div>
+                      <span className="section-tag">Signal queue</span>
+                      <h3>Captured exposure events</h3>
+                      <p>One contained queue with severity, confidence, source context, and matched terms.</p>
+                    </div>
+                    <span className="meta-text">{sortedSignals.length} visible items</span>
+                  </div>
+
+                  {sortedSignals.length ? (
+                    <div className="intel-scroll intel-item-list">
+                      {pagedSignals.map((item) => (
+                        <article key={item.id} className="intel-item-card">
+                          <div className="intel-item-head">
+                            <div className="intel-item-title">
+                              <strong>{item.title}</strong>
+                              <span className="intel-inline-copy">{item.signalType || item.exposureType}</span>
+                            </div>
+                            <div className="intel-badge-row">
+                              <span className={`tag tag-${item.severity.toLowerCase()}`}>{item.severity}</span>
+                              <span className={`tag intel-confidence-tag intel-confidence-${item.confidence || 'possible'}`}>
+                                {item.confidence || 'possible'}
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="intel-meta-grid">
+                            <span>
+                              <strong>Exposure</strong>
+                              {item.exposureType}
+                            </span>
+                            <span>
+                              <strong>Collected</strong>
+                              {item.collectedAt ? formatShortDate(item.collectedAt) : 'Unknown'}
+                            </span>
+                            <span>
+                              <strong>Source</strong>
+                              {item.sources?.length ? item.sources.join(', ') : item.source}
+                            </span>
+                            <span>
+                              <strong>Engine</strong>
+                              {item.engine || 'Dark web'}
+                            </span>
+                          </div>
+
+                          <p className="intel-item-summary">{item.summary}</p>
+
+                          <div className="intel-chip-row">
+                            {item.matchedTerms.map((term) => (
+                              <span key={`${item.id}-${term}`} className="intel-chip intel-chip-alert">
+                                match: {term}
+                              </span>
+                            ))}
+                          </div>
+
+                          <div className="intel-item-footer">
+                            <span>{item.signalType || 'Review matched terms before escalation.'}</span>
+                            <a className="button ghost compact-button powered-link" href={item.link} target="_blank" rel="noreferrer">
+                              Open signal
+                            </a>
+                          </div>
+                        </article>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="empty-state intel-empty">
+                      <strong>No credential-exposure signals cached.</strong>
+                      <p>Add monitored terms and refresh signals to populate the queue.</p>
+                    </div>
+                  )}
+
+                  {sortedSignals.length ? (
+                    <div className="auth-footer">
+                      <button className="button ghost" type="button" onClick={() => setLeakSignalsPage((page) => Math.max(1, page - 1))} disabled={currentPage <= 1}>
+                        Previous
+                      </button>
+                      <span className="meta-text">{currentPage} / {totalPages}</span>
+                      <button className="button ghost" type="button" onClick={() => setLeakSignalsPage((page) => Math.min(totalPages, page + 1))} disabled={currentPage >= totalPages}>
+                        Next
+                      </button>
+                    </div>
+                  ) : null}
+                </article>
+              </section>
+            </div>
+          </article>
+        </div>
       </section>
     )
   }
@@ -2702,148 +3635,26 @@ function App() {
   }
 
   function renderScheduleView() {
+    const perPage = 4
+    const totalPages = Math.max(1, Math.ceil(scheduleQueueEntries.length / perPage))
+    const currentPage = Math.min(schedulePage, totalPages)
+    const pagedEntries = scheduleQueueEntries.slice((currentPage - 1) * perPage, currentPage * perPage)
+
     return (
-      <section className="workspace-grid">
+      <section className="workspace-grid schedule-layout">
         <div className="workspace-column">
           <article className="console-card reports-card">
             <div className="card-head">
               <div>
                 <span className="section-tag">Schedule</span>
-                <h2>Create Scheduled Scan</h2>
-              </div>
-            </div>
-
-            <div className="settings-body">
-              <div className="split-grid">
-                <label className="field">
-                  <span>Target</span>
-                  <select
-                    value={scheduleDraft.targetId}
-                    onChange={(event) => setScheduleDraft((current) => ({ ...current, targetId: Number(event.target.value) }))}
-                    disabled={!targets.length}
-                  >
-                    {targets.length ? (
-                      targets.map((target) => (
-                        <option key={target.id} value={target.id}>
-                          {target.name}
-                        </option>
-                      ))
-                    ) : (
-                      <option value="">No targets available</option>
-                    )}
-                  </select>
-                </label>
-
-                <label className="field">
-                  <span>Profile</span>
-                  <select
-                    value={scheduleDraft.profile}
-                    onChange={(event) => setScheduleDraft((current) => ({ ...current, profile: event.target.value as Profile }))}
-                  >
-                    {(['Quick', 'Balanced', 'Deep'] as Profile[]).map((profile) => (
-                      <option key={profile} value={profile}>
-                        {profile}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-
-              <div className="split-grid">
-                <label className="field">
-                  <span>Repeat</span>
-                  <select
-                    value={scheduleDraft.frequency}
-                    onChange={(event) =>
-                      setScheduleDraft((current) => ({ ...current, frequency: event.target.value as ScheduleFrequency }))
-                    }
-                  >
-                    {(['Once', 'Daily', 'Weekly'] as ScheduleFrequency[]).map((frequency) => (
-                      <option key={frequency} value={frequency}>
-                        {frequency}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-
-                <div className="schedule-start-grid">
-                  <label className="field">
-                    <span>Date</span>
-                    <select
-                      value={selectedScheduleDate}
-                      onChange={(event) =>
-                        setScheduleDraft((current) => ({
-                          ...current,
-                          scheduledFor: buildScheduleDateTime(event.target.value, scheduleTimeValue(current.scheduledFor)),
-                        }))
-                      }
-                    >
-                      {scheduleDateOptions.map((option) => (
-                        <option key={option.value} value={option.value}>
-                          {option.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-
-                  <label className="field">
-                    <span>Time</span>
-                    <select
-                      value={selectedScheduleTime}
-                      onChange={(event) =>
-                        setScheduleDraft((current) => ({
-                          ...current,
-                          scheduledFor: buildScheduleDateTime(scheduleDateValue(current.scheduledFor), event.target.value),
-                        }))
-                      }
-                    >
-                      {scheduleTimeOptions.map((option) => (
-                        <option key={option} value={option}>
-                          {option}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                </div>
-              </div>
-
-              <p className="field-hint">Scheduled scans run automatically while the local app is open. If a run is overdue on reopen, it queues on load.</p>
-
-              <div className="auth-footer">
-                <button className="button primary" type="button" onClick={createSchedule} disabled={!targets.length}>
-                  Save schedule
-                </button>
-                <button
-                  className="button ghost"
-                  type="button"
-                  onClick={() =>
-                    setScheduleDraft((current) => ({
-                      ...current,
-                      scheduledFor: formatDateTimeLocalInput(new Date(Date.now() + 60 * 60 * 1000).toISOString()),
-                    }))
-                  }
-                >
-                  Reset time
-                </button>
-              </div>
-            </div>
-          </article>
-        </div>
-
-        <aside className="workspace-side">
-          <article className="console-card reports-card">
-            <div className="card-head">
-              <div>
-                <span className="section-tag">Queue</span>
                 <h2>Scheduled Runs</h2>
               </div>
             </div>
 
-            {schedules.length ? (
+            {scheduleQueueEntries.length ? (
               <div className="schedule-list">
-                {schedules.map((schedule) => {
-                  const target = targets.find((item) => item.id === schedule.targetId)
-                  const targetName = target?.name ?? 'Missing target'
+                {pagedEntries.map((entry) => {
+                  const { schedule, target, targetName } = entry
                   return (
                     <article key={schedule.id} className="schedule-row">
                       <div className="schedule-main">
@@ -2857,7 +3668,7 @@ function App() {
                         </span>
                         <span>
                           <strong>Last run</strong>
-                          {schedule.lastRunAt ? formatShortDate(schedule.lastRunAt) : 'Not yet'}
+                          {schedule.lastRunAt ? formatShortDate(schedule.lastRunAt) : target?.lastRun || 'Not yet'}
                         </span>
                         <span>
                           <strong>Next run</strong>
@@ -2865,6 +3676,9 @@ function App() {
                         </span>
                       </div>
                       <div className="powered-actions">
+                        <button className="button ghost compact-button" type="button" onClick={() => rerunScheduledScan(entry)}>
+                          Run now
+                        </button>
                         <button className="button ghost compact-button" type="button" onClick={() => toggleSchedule(schedule.id)}>
                           {schedule.enabled ? 'Pause' : 'Resume'}
                         </button>
@@ -2879,18 +3693,30 @@ function App() {
             ) : (
               <div className="empty-state">
                 <strong>No scheduled scans yet.</strong>
-                <p>Create a schedule for a target to automate the next run.</p>
+                <p>Create them from New Target or Rerun.</p>
               </div>
             )}
+
+            {scheduleQueueEntries.length ? (
+              <div className="auth-footer">
+                <button className="button ghost" type="button" onClick={() => setSchedulePage((page) => Math.max(1, page - 1))} disabled={currentPage <= 1}>
+                  Previous
+                </button>
+                <span className="meta-text">{currentPage} / {totalPages}</span>
+                <button className="button ghost" type="button" onClick={() => setSchedulePage((page) => Math.min(totalPages, page + 1))} disabled={currentPage >= totalPages}>
+                  Next
+                </button>
+              </div>
+            ) : null}
           </article>
-        </aside>
+        </div>
       </section>
     )
   }
 
   function renderSettingsView() {
     return (
-      <section className="workspace-grid">
+      <section className="workspace-grid settings-layout">
         <div className="workspace-column">
           <article className="console-card">
             <div className="card-head">
@@ -2900,7 +3726,7 @@ function App() {
               </div>
             </div>
 
-            <div className="account-card">
+            <div className="account-card settings-account-card">
               <div className="account-metric">
                 <span>Status</span>
                 <strong>{currentMode}</strong>
@@ -2972,112 +3798,6 @@ function App() {
     )
   }
 
-  function renderSupportView() {
-    return (
-      <section className="workspace-grid">
-        <div className="workspace-column support-column">
-          <article className="console-card support-card">
-            <div className="card-head">
-              <div>
-                <span className="section-tag">Support</span>
-                <h2>AINOESIS technical support</h2>
-              </div>
-              <a
-                className="button ghost compact-button powered-link"
-                href="https://ainoesis.com/"
-                target="_blank"
-                rel="noreferrer"
-              >
-                Visit site
-              </a>
-            </div>
-
-            <div className="support-body">
-              <div className="support-layout">
-                <div className="support-copy">
-                  <div className="contact-intro">
-                    <p>Use this form for technical issues, local deployment questions, runtime setup problems, or account access follow-up.</p>
-                  </div>
-
-                  <div className="support-highlights">
-                    <article className="support-highlight">
-                      <strong>Technical issues</strong>
-                      <span>Runtime errors, failed scans, unexpected findings behavior, or workflow blockers.</span>
-                    </article>
-                    <article className="support-highlight">
-                      <strong>Deployment help</strong>
-                      <span>Local setup questions, package installation guidance, and environment-specific support.</span>
-                    </article>
-                    <article className="support-highlight">
-                      <strong>Access follow-up</strong>
-                      <span>Account access problems, activation questions, or workspace access clarification.</span>
-                    </article>
-                  </div>
-                </div>
-
-                <form
-                  className="support-form"
-                  onSubmit={(event) => {
-                    event.preventDefault()
-                    handleContactSubmit()
-                  }}
-                >
-                  <div className="split-grid">
-                    <label className="field">
-                      <span>Email</span>
-                      <input
-                        type="email"
-                        value={contactEmail}
-                        onChange={(event) => setContactEmail(event.target.value)}
-                        placeholder="name@company.com"
-                      />
-                    </label>
-
-                    <label className="field">
-                      <span>Topic</span>
-                      <select
-                        value={contactTopic}
-                        onChange={(event) => setContactTopic(event.target.value as ContactTopic)}
-                      >
-                        <option>Technical issue</option>
-                        <option>Deployment help</option>
-                        <option>Access problem</option>
-                        <option>Other</option>
-                      </select>
-                    </label>
-                  </div>
-
-                  <label className="field">
-                    <span>Details</span>
-                    <textarea
-                      className="contact-textarea"
-                      value={contactDetails}
-                      onChange={(event) => setContactDetails(event.target.value)}
-                      placeholder="Describe the local runtime issue, setup blocker, or support request."
-                      rows={6}
-                    />
-                  </label>
-
-                  <div className="auth-footer">
-                    <button className="button primary" type="submit">
-                      Send request
-                    </button>
-                  </div>
-
-                  {contactMessage ? (
-                    <p className={isValidEmail(contactEmail.trim().toLowerCase()) && contactDetails.trim() ? 'contact-success' : 'auth-message'}>
-                      {contactMessage}
-                    </p>
-                  ) : null}
-                </form>
-              </div>
-            </div>
-          </article>
-        </div>
-      </section>
-    )
-  }
-
   function renderActiveView() {
     switch (activeNav) {
       case 'Targets':
@@ -3088,14 +3808,14 @@ function App() {
         return renderVulnerabilitiesView()
       case 'Threat Intel':
         return renderThreatIntelView()
+      case 'Leak Watch':
+        return renderLeakWatchView()
       case 'Schedule':
         return renderScheduleView()
       case 'Reports':
         return renderReportsView()
       case 'Settings':
         return renderSettingsView()
-      case 'Support':
-        return renderSupportView()
       case 'Overview':
       default:
         return renderOverviewView()
@@ -3109,31 +3829,42 @@ function App() {
         <Logo />
 
         <nav className="platform-nav" aria-label="Primary">
-          {navItems.map((item) => (
+          {navItems.map((item, index) => (
             <button
               key={item}
               className={activeNav === item ? 'platform-nav-item active' : 'platform-nav-item'}
               onClick={() => handleNav(item)}
               type="button"
             >
-              {item}
+              <span className="platform-nav-index">{navSerial(index)}</span>
+              <span className="platform-nav-label">{item}</span>
+              <span className="platform-nav-code">{navCodes[item]}</span>
             </button>
           ))}
         </nav>
 
         <div className="workspace-status">
-          <span className="section-tag">Workspace</span>
+          <span className="section-tag">Workspace frame</span>
           <strong>{currentMode}</strong>
           <div className="workspace-account">
-            <span>Account</span>
+            <span>Account node</span>
             <strong>{isAuthenticated ? `${session.email} · ${session.ip}` : 'Not connected'}</strong>
           </div>
           {isAuthenticated ? (
             <div className="workspace-expiry-row">
-              <span>Expires</span>
+              <span>Expiry window</span>
               <strong>{workspaceExpires ?? 'soon'}</strong>
             </div>
           ) : null}
+          <TelemetryRail
+            className="workspace-status-rail"
+            items={[
+              { label: 'Targets', value: String(targets.length) },
+              { label: 'Runs', value: String(runs.length) },
+              { label: 'Plan', value: session.plan ?? 'Free' },
+              { label: 'Access', value: isPremium ? 'Export' : 'Free' },
+            ]}
+          />
           <div className="workspace-actions">
             {isAuthenticated ? (
               <button className="button ghost" type="button" onClick={handleLogout}>
@@ -3150,34 +3881,46 @@ function App() {
 
       <section className="platform-main">
         <header className="command-bar">
-          <div className="command-title">
-            <span className="section-tag">{currentNavContent.tag}</span>
-            <h1>{currentNavContent.title}</h1>
-            <p>{currentNavContent.description}</p>
-            {scanMessage ? <p className="status-message">{scanMessage}</p> : null}
+          <div className="command-frame-markers" aria-hidden="true">
+            <span />
+            <span />
+            <span />
+            <span />
           </div>
-
-          <div className="command-actions">
-            {!isAuthenticated ? (
-              <button className="button primary" type="button" onClick={() => openAuth('login')}>
-                Login
-              </button>
-            ) : null}
-            {activeNav !== 'Vulnerabilities' && activeNav !== 'Threat Intel' && activeNav !== 'Schedule' && activeNav !== 'Reports' && activeNav !== 'Settings' && activeNav !== 'Support' ? (
-              <>
-                <button className="button secondary" type="button" onClick={openNewTarget}>
-                  New Target
-                </button>
-                <button className="button primary" type="button" onClick={handleStartScan} disabled={isScanning || !hasTargets}>
-                  {isScanning ? `Scanning ${scanDepth}...` : !hasTargets ? 'Add target first' : `Start ${scanDepth} Scan`}
-                </button>
-                {isScanning ? (
-                  <button className="button secondary" type="button" onClick={handleStopScan}>
-                    Stop scan
-                  </button>
-                ) : null}
-              </>
-            ) : null}
+          <div className="command-layout">
+            <div className="command-title">
+              <div className="command-kicker-row">
+                <span className="section-tag">{currentNavContent.tag}</span>
+                <span className="command-stamp">{`UNIT ${navCodes[activeNav]} / FRAME ${navSerial(navItems.indexOf(activeNav))}`}</span>
+                <div className="command-actions">
+                  {!isAuthenticated ? (
+                    <button className="button primary" type="button" onClick={() => openAuth('login')}>
+                      Login
+                    </button>
+                  ) : null}
+                  {activeNav !== 'Vulnerabilities' && activeNav !== 'Threat Intel' && activeNav !== 'Leak Watch' && activeNav !== 'Schedule' && activeNav !== 'Reports' && activeNav !== 'Settings' ? (
+                    <>
+                      <button className="button secondary command-action-button" type="button" onClick={openNewTarget}>
+                        New Target
+                      </button>
+                      <button className="button primary command-action-button" type="button" onClick={handleStartScan} disabled={isScanning || !hasTargets}>
+                        {isScanning ? 'Scanning...' : !hasTargets ? 'Add target first' : 'Rerun'}
+                      </button>
+                      {isScanning ? (
+                        <button className="button danger" type="button" onClick={handleStopScan}>
+                          Abort
+                        </button>
+                      ) : null}
+                    </>
+                  ) : null}
+                </div>
+              </div>
+              <KineticTitle as="h1" className="command-signal-title" text={currentNavContent.title.toUpperCase()} />
+              <p>{currentNavContent.description}</p>
+              {scanMessage ? <p className="status-message">{scanMessage}</p> : null}
+              <TelemetryRail className="command-ledger" items={heroStats} />
+              <SignalTicker className="command-ticker" items={heroTicker.length ? heroTicker : headerTickerItems} />
+            </div>
           </div>
         </header>
 

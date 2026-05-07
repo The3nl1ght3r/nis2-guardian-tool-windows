@@ -79,6 +79,9 @@ http://127.0.0.1:8787/
 - `npm run runtime` starts the local runtime server
 - `npm run build` builds the frontend
 - `npm run build:linux-app` builds Linux desktop packages
+- `npm run install-menu` installs or refreshes the Linux Applications menu entry
+- `npm run remove-menu` removes the Linux Applications menu entry
+- `npm run build:linux-menu` builds Linux desktop packages and refreshes the menu entry
 - `npm run lint` runs ESLint
 - `npm run check-runtime` checks required scanning tools
 - `npm run setup-runtime` installs or verifies required runtime tools
@@ -99,3 +102,4 @@ http://127.0.0.1:8787/
 
 - The runtime stores local state and scan history on the operator machine.
 - The website and access portal live in the separate `NIS2-Guardian` repository.
+- On Linux, `npm run build:linux-menu` writes the repo-managed desktop build to `dist-local/` and refreshes the Applications menu entry. Run `npm run install-menu` to refresh the launcher after an existing build/update.

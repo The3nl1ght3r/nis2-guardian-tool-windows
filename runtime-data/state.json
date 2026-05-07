@@ -2,14 +2,14 @@
   "targets": [
     {
       "id": 1,
-      "name": "Public Perimeter",
-      "scope": "10.24.0.0/24",
+      "name": "www.pno.systems",
+      "scope": "www.pno.systems",
       "ports": "",
       "profile": "Balanced",
       "schedule": "Monthly",
-      "lastRun": "2026-04-15 03:08",
-      "risk": 71,
-      "findings": 14
+      "lastRun": "2026-04-27 16:10",
+      "risk": 76,
+      "findings": 5
     },
     {
       "id": 2,
@@ -228,35 +228,46 @@
   ],
   "schedules": [],
   "threatIntel": {
-    "watchlist": [],
+    "watchlist": [
+      "www.pno.systems",
+      "pno.systems",
+      "172.16.44.18",
+      "172.16.44.19",
+      "192.168.40.0",
+      "24",
+      "57.153.106.27",
+      "127.0.0.1"
+    ],
     "items": [
       {
-        "id": "kev:CVE-2025-29635",
-        "cveId": "CVE-2025-29635",
-        "title": "D-Link DIR-823X Command Injection Vulnerability",
-        "vendor": "D-Link",
-        "product": "DIR-823X",
+        "id": "kev:CVE-2024-1708",
+        "cveId": "CVE-2024-1708",
+        "title": "ConnectWise ScreenConnect Path Traversal Vulnerability",
+        "vendor": "ConnectWise",
+        "product": "ScreenConnect",
         "source": "CISA KEV",
         "sources": [
           "CISA KEV"
         ],
         "severity": "High",
         "knownExploited": true,
-        "summary": "D-Link DIR-823X contains a command injection vulnerability that allows an authorized attacker to execute arbitrary commands on remote devices by sending a POST request to /goform/set_prohibiting via the corresponding function. The impacted product could be end-of-life (EoL) and/or end-of-service (EoS). Users should discontinue product utilization.",
-        "publishedAt": "2026-04-24",
-        "addedAt": "2026-04-24",
+        "summary": "ConnectWise ScreenConnect contains a path traversal vulnerability which could allow an attacker to execute remote code or directly impact confidential data and critical systems.",
+        "publishedAt": "2026-04-28",
+        "addedAt": "2026-04-28",
         "ransomwareUse": "Unknown",
         "remediation": "Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable.",
-        "link": "https://supportannouncement.us.dlink.com/security/publication.aspx?name=SAP10469 ; https://nvd.nist.gov/vuln/detail/CVE-2025-29635",
+        "link": "https://www.connectwise.com/company/trust/security-bulletins/connectwise-screenconnect-23.9.8 ; https://nvd.nist.gov/vuln/detail/CVE-2024-1708",
         "tags": [
           "Known exploited",
-          "D-Link",
-          "DIR-823X"
+          "ConnectWise",
+          "ScreenConnect"
         ],
-        "matchedWatchlist": [],
-        "epss": 0.58939,
-        "epssPercentile": 0.98234,
-        "epssDate": "2026-04-27"
+        "matchedWatchlist": [
+          "24"
+        ],
+        "epss": 0.83951,
+        "epssPercentile": 0.99309,
+        "epssDate": "2026-05-06"
       },
       {
         "id": "kev:CVE-2024-7399",
@@ -281,10 +292,12 @@
           "Samsung",
           "MagicINFO 9 Server"
         ],
-        "matchedWatchlist": [],
-        "epss": 0.82263,
-        "epssPercentile": 0.99228,
-        "epssDate": "2026-04-27"
+        "matchedWatchlist": [
+          "24"
+        ],
+        "epss": 0.813,
+        "epssPercentile": 0.99178,
+        "epssDate": "2026-05-06"
       },
       {
         "id": "kev:CVE-2024-57728",
@@ -309,10 +322,12 @@
           "SimpleHelp ",
           "SimpleHelp"
         ],
-        "matchedWatchlist": [],
-        "epss": 0.50587,
-        "epssPercentile": 0.97859,
-        "epssDate": "2026-04-27"
+        "matchedWatchlist": [
+          "24"
+        ],
+        "epss": 0.59327,
+        "epssPercentile": 0.98254,
+        "epssDate": "2026-05-06"
       },
       {
         "id": "kev:CVE-2024-57726",
@@ -337,10 +352,212 @@
           "SimpleHelp ",
           "SimpleHelp"
         ],
+        "matchedWatchlist": [
+          "24"
+        ],
+        "epss": 0.49161,
+        "epssPercentile": 0.97797,
+        "epssDate": "2026-05-06"
+      },
+      {
+        "id": "kev:CVE-2024-27199",
+        "cveId": "CVE-2024-27199",
+        "title": "JetBrains TeamCity Relative Path Traversal Vulnerability",
+        "vendor": "JetBrains",
+        "product": "TeamCity",
+        "source": "CISA KEV",
+        "sources": [
+          "CISA KEV"
+        ],
+        "severity": "High",
+        "knownExploited": true,
+        "summary": "JetBrains TeamCity contains a relative path traversal vulnerability that could allow limited admin actions to be performed.",
+        "publishedAt": "2026-04-20",
+        "addedAt": "2026-04-20",
+        "ransomwareUse": "Known",
+        "remediation": "Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable.",
+        "link": "https://www.jetbrains.com/privacy-security/issues-fixed/ ; https://blog.jetbrains.com/teamcity/2024/03/additional-critical-security-issues-affecting-teamcity-on-premises-cve-2024-27198-and-cve-2024-27199-update-to-2023-11-4-now/ ; https://nvd.nist.gov/vuln/detail/CVE-2024-27199",
+        "tags": [
+          "Known exploited",
+          "JetBrains",
+          "TeamCity"
+        ],
+        "matchedWatchlist": [
+          "24"
+        ],
+        "epss": 0.91355,
+        "epssPercentile": 0.99666,
+        "epssDate": "2026-05-06"
+      },
+      {
+        "id": "kev:CVE-2023-36424",
+        "cveId": "CVE-2023-36424",
+        "title": "Microsoft Windows Out-of-Bounds Read Vulnerability",
+        "vendor": "Microsoft",
+        "product": "Windows",
+        "source": "CISA KEV",
+        "sources": [
+          "CISA KEV"
+        ],
+        "severity": "High",
+        "knownExploited": true,
+        "summary": "Microsoft Windows Common Log File System Driver contains an out-of-bounds read vulnerability that could allow a threat actor for privileges escalation",
+        "publishedAt": "2026-04-13",
+        "addedAt": "2026-04-13",
+        "ransomwareUse": "Unknown",
+        "remediation": "Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable.",
+        "link": "https://msrc.microsoft.com/update-guide/en-US/advisory/CVE-2023-36424 ; https://nvd.nist.gov/vuln/detail/CVE-2023-36424",
+        "tags": [
+          "Known exploited",
+          "Microsoft",
+          "Windows"
+        ],
+        "matchedWatchlist": [
+          "24"
+        ],
+        "epss": 0.07955,
+        "epssPercentile": 0.9209,
+        "epssDate": "2026-05-06"
+      },
+      {
+        "id": "kev:CVE-2026-0300",
+        "cveId": "CVE-2026-0300",
+        "title": "Palo Alto Networks PAN-OS Out-of-bounds Write Vulnerability",
+        "vendor": "Palo Alto Networks",
+        "product": "PAN-OS",
+        "source": "CISA KEV",
+        "sources": [
+          "CISA KEV"
+        ],
+        "severity": "High",
+        "knownExploited": true,
+        "summary": "Palo Alto Networks PAN-OS contains an out-of-bounds write vulnerability in the User-ID Authentication Portal (aka Captive Portal) service that can allow an unauthenticated attacker to execute arbitrary code with root privileges on the PA-Series and VM-Series firewalls by sending specially crafted packets.",
+        "publishedAt": "2026-05-06",
+        "addedAt": "2026-05-06",
+        "ransomwareUse": "Unknown",
+        "remediation": "Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable.    Until the vendor releases an official fix, the following workaround should be implemented:  - Restrict User-ID Authentication Portal access to only trusted zones.  - Disable User-ID Authentication Portal if not required.",
+        "link": "https://security.paloaltonetworks.com/CVE-2026-0300 ; https://nvd.nist.gov/vuln/detail/CVE-2026-0300",
+        "tags": [
+          "Known exploited",
+          "Palo Alto Networks",
+          "PAN-OS"
+        ],
         "matchedWatchlist": [],
-        "epss": 0.49097,
-        "epssPercentile": 0.97786,
-        "epssDate": "2026-04-27"
+        "epss": null,
+        "epssPercentile": null,
+        "epssDate": null
+      },
+      {
+        "id": "kev:CVE-2026-31431",
+        "cveId": "CVE-2026-31431",
+        "title": "Linux Kernel Incorrect Resource Transfer Between Spheres Vulnerability",
+        "vendor": "Linux",
+        "product": "Kernel",
+        "source": "CISA KEV",
+        "sources": [
+          "CISA KEV"
+        ],
+        "severity": "High",
+        "knownExploited": true,
+        "summary": "Linux Kernel contains an incorrect resource transfer between spheres vulnerability that could allow for privilege escalation.",
+        "publishedAt": "2026-05-01",
+        "addedAt": "2026-05-01",
+        "ransomwareUse": "Unknown",
+        "remediation": "\"Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable.",
+        "link": "https://lore.kernel.org/linux-cve-announce/2026042214-CVE-2026-31431-3d65@gregkh/; https://xint.io/blog/copy-fail-linux-distributions#the-fix-6 ; https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/about/ ; https://nvd.nist.gov/vuln/detail/CVE-2026-31431",
+        "tags": [
+          "Known exploited",
+          "Linux",
+          "Kernel"
+        ],
+        "matchedWatchlist": [],
+        "epss": 0.01228,
+        "epssPercentile": 0.79239,
+        "epssDate": "2026-05-06"
+      },
+      {
+        "id": "kev:CVE-2026-41940",
+        "cveId": "CVE-2026-41940",
+        "title": "WebPros cPanel & WHM and WP2 (WordPress Squared) Missing Authentication for Critical Function Vulnerability",
+        "vendor": "WebPros",
+        "product": "cPanel & WHM and WP2 (WordPress Squared)",
+        "source": "CISA KEV",
+        "sources": [
+          "CISA KEV"
+        ],
+        "severity": "High",
+        "knownExploited": true,
+        "summary": "WebPros cPanel & WHM (WebHost Manager) and WP2 (WordPress Squared) contain an authentication bypass vulnerability in the login flow that allows unauthenticated remote attackers to gain unauthorized access to the control panel.",
+        "publishedAt": "2026-04-30",
+        "addedAt": "2026-04-30",
+        "ransomwareUse": "Known",
+        "remediation": "Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable.",
+        "link": "https://support.cpanel.net/hc/en-us/articles/40073787579671-cPanel-WHM-Security-Update-04-28-2026 ; https://docs.cpanel.net/release-notes/release-notes/ ; https://docs.wpsquared.com/changelogs/versions/changelog/#13617 ; https://nvd.nist.gov/vuln/detail/CVE-2026-41940\"",
+        "tags": [
+          "Known exploited",
+          "WebPros",
+          "cPanel & WHM and WP2 (WordPress Squared)"
+        ],
+        "matchedWatchlist": [],
+        "epss": 0.26552,
+        "epssPercentile": 0.96357,
+        "epssDate": "2026-05-06"
+      },
+      {
+        "id": "kev:CVE-2026-32202",
+        "cveId": "CVE-2026-32202",
+        "title": "Microsoft Windows Protection Mechanism Failure Vulnerability",
+        "vendor": "Microsoft",
+        "product": "Windows",
+        "source": "CISA KEV",
+        "sources": [
+          "CISA KEV"
+        ],
+        "severity": "High",
+        "knownExploited": true,
+        "summary": "Microsoft Windows Shell contains a protection mechanism failure vulnerability that allows an unauthorized attacker to perform spoofing over a network.",
+        "publishedAt": "2026-04-28",
+        "addedAt": "2026-04-28",
+        "ransomwareUse": "Unknown",
+        "remediation": "Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable.",
+        "link": "https://msrc.microsoft.com/update-guide/en-US/vulnerability/CVE-2026-32202 ; https://nvd.nist.gov/vuln/detail/CVE-2026-32202",
+        "tags": [
+          "Known exploited",
+          "Microsoft",
+          "Windows"
+        ],
+        "matchedWatchlist": [],
+        "epss": 0.07193,
+        "epssPercentile": 0.91628,
+        "epssDate": "2026-05-06"
+      },
+      {
+        "id": "kev:CVE-2025-29635",
+        "cveId": "CVE-2025-29635",
+        "title": "D-Link DIR-823X Command Injection Vulnerability",
+        "vendor": "D-Link",
+        "product": "DIR-823X",
+        "source": "CISA KEV",
+        "sources": [
+          "CISA KEV"
+        ],
+        "severity": "High",
+        "knownExploited": true,
+        "summary": "D-Link DIR-823X contains a command injection vulnerability that allows an authorized attacker to execute arbitrary commands on remote devices by sending a POST request to /goform/set_prohibiting via the corresponding function. The impacted product could be end-of-life (EoL) and/or end-of-service (EoS). Users should discontinue product utilization.",
+        "publishedAt": "2026-04-24",
+        "addedAt": "2026-04-24",
+        "ransomwareUse": "Unknown",
+        "remediation": "Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable.",
+        "link": "https://supportannouncement.us.dlink.com/security/publication.aspx?name=SAP10469 ; https://nvd.nist.gov/vuln/detail/CVE-2025-29635",
+        "tags": [
+          "Known exploited",
+          "D-Link",
+          "DIR-823X"
+        ],
+        "matchedWatchlist": [],
+        "epss": 0.66755,
+        "epssPercentile": 0.98559,
+        "epssDate": "2026-05-06"
       },
       {
         "id": "kev:CVE-2026-39987",
@@ -366,9 +583,9 @@
           "Marimo"
         ],
         "matchedWatchlist": [],
-        "epss": 0.55209,
-        "epssPercentile": 0.9807,
-        "epssDate": "2026-04-27"
+        "epss": 0.59979,
+        "epssPercentile": 0.98282,
+        "epssDate": "2026-05-06"
       },
       {
         "id": "kev:CVE-2026-33825",
@@ -394,9 +611,9 @@
           "Defender"
         ],
         "matchedWatchlist": [],
-        "epss": 0.03299,
-        "epssPercentile": 0.87264,
-        "epssDate": "2026-04-27"
+        "epss": 0.04852,
+        "epssPercentile": 0.89582,
+        "epssDate": "2026-05-06"
       },
       {
         "id": "kev:CVE-2026-20122",
@@ -422,9 +639,9 @@
           "Catalyst SD-WAN Manger"
         ],
         "matchedWatchlist": [],
-        "epss": 0.00966,
-        "epssPercentile": 0.76635,
-        "epssDate": "2026-04-27"
+        "epss": 0.01122,
+        "epssPercentile": 0.78352,
+        "epssDate": "2026-05-06"
       },
       {
         "id": "kev:CVE-2026-20133",
@@ -450,9 +667,9 @@
           "Catalyst SD-WAN Manager"
         ],
         "matchedWatchlist": [],
-        "epss": 0.01195,
-        "epssPercentile": 0.78929,
-        "epssDate": "2026-04-27"
+        "epss": 0.01272,
+        "epssPercentile": 0.79626,
+        "epssDate": "2026-05-06"
       },
       {
         "id": "kev:CVE-2025-2749",
@@ -478,9 +695,9 @@
           "Kentico Xperience"
         ],
         "matchedWatchlist": [],
-        "epss": 0.05051,
-        "epssPercentile": 0.89796,
-        "epssDate": "2026-04-27"
+        "epss": 0.03768,
+        "epssPercentile": 0.88096,
+        "epssDate": "2026-05-06"
       },
       {
         "id": "kev:CVE-2023-27351",
@@ -506,9 +723,9 @@
           "NG/MF"
         ],
         "matchedWatchlist": [],
-        "epss": 0.86104,
-        "epssPercentile": 0.99401,
-        "epssDate": "2026-04-27"
+        "epss": 0.86957,
+        "epssPercentile": 0.99439,
+        "epssDate": "2026-05-06"
       },
       {
         "id": "kev:CVE-2025-48700",
@@ -535,8 +752,8 @@
         ],
         "matchedWatchlist": [],
         "epss": 0.18757,
-        "epssPercentile": 0.95309,
-        "epssDate": "2026-04-27"
+        "epssPercentile": 0.9532,
+        "epssDate": "2026-05-06"
       },
       {
         "id": "kev:CVE-2026-20128",
@@ -562,9 +779,9 @@
           "Catalyst SD-WAN Manager"
         ],
         "matchedWatchlist": [],
-        "epss": 0.00045,
-        "epssPercentile": 0.13878,
-        "epssDate": "2026-04-27"
+        "epss": 0.00044,
+        "epssPercentile": 0.13365,
+        "epssDate": "2026-05-06"
       },
       {
         "id": "kev:CVE-2025-32975",
@@ -591,36 +808,8 @@
         ],
         "matchedWatchlist": [],
         "epss": 0.46502,
-        "epssPercentile": 0.97668,
-        "epssDate": "2026-04-27"
-      },
-      {
-        "id": "kev:CVE-2024-27199",
-        "cveId": "CVE-2024-27199",
-        "title": "JetBrains TeamCity Relative Path Traversal Vulnerability",
-        "vendor": "JetBrains",
-        "product": "TeamCity",
-        "source": "CISA KEV",
-        "sources": [
-          "CISA KEV"
-        ],
-        "severity": "High",
-        "knownExploited": true,
-        "summary": "JetBrains TeamCity contains a relative path traversal vulnerability that could allow limited admin actions to be performed.",
-        "publishedAt": "2026-04-20",
-        "addedAt": "2026-04-20",
-        "ransomwareUse": "Known",
-        "remediation": "Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable.",
-        "link": "https://www.jetbrains.com/privacy-security/issues-fixed/ ; https://blog.jetbrains.com/teamcity/2024/03/additional-critical-security-issues-affecting-teamcity-on-premises-cve-2024-27198-and-cve-2024-27199-update-to-2023-11-4-now/ ; https://nvd.nist.gov/vuln/detail/CVE-2024-27199",
-        "tags": [
-          "Known exploited",
-          "JetBrains",
-          "TeamCity"
-        ],
-        "matchedWatchlist": [],
-        "epss": 0.90541,
-        "epssPercentile": 0.99616,
-        "epssDate": "2026-04-27"
+        "epssPercentile": 0.97676,
+        "epssDate": "2026-05-06"
       },
       {
         "id": "kev:CVE-2026-34197",
@@ -646,9 +835,9 @@
           "ActiveMQ"
         ],
         "matchedWatchlist": [],
-        "epss": 0.65069,
-        "epssPercentile": 0.98488,
-        "epssDate": "2026-04-27"
+        "epss": 0.66671,
+        "epssPercentile": 0.98556,
+        "epssDate": "2026-05-06"
       },
       {
         "id": "kev:CVE-2009-0238",
@@ -675,8 +864,8 @@
         ],
         "matchedWatchlist": [],
         "epss": 0.74913,
-        "epssPercentile": 0.98879,
-        "epssDate": "2026-04-27"
+        "epssPercentile": 0.98883,
+        "epssDate": "2026-05-06"
       },
       {
         "id": "kev:CVE-2026-32201",
@@ -702,9 +891,9 @@
           "SharePoint Server"
         ],
         "matchedWatchlist": [],
-        "epss": 0.07937,
-        "epssPercentile": 0.9206,
-        "epssDate": "2026-04-27"
+        "epss": 0.06005,
+        "epssPercentile": 0.90741,
+        "epssDate": "2026-05-06"
       },
       {
         "id": "kev:CVE-2012-1854",
@@ -730,9 +919,9 @@
           "Visual Basic for Applications (VBA)"
         ],
         "matchedWatchlist": [],
-        "epss": 0.04273,
-        "epssPercentile": 0.8887,
-        "epssDate": "2026-04-27"
+        "epss": 0.04639,
+        "epssPercentile": 0.89336,
+        "epssDate": "2026-05-06"
       },
       {
         "id": "kev:CVE-2025-60710",
@@ -758,9 +947,9 @@
           "Windows"
         ],
         "matchedWatchlist": [],
-        "epss": 0.20411,
-        "epssPercentile": 0.9556,
-        "epssDate": "2026-04-27"
+        "epss": 0.26819,
+        "epssPercentile": 0.9638,
+        "epssDate": "2026-05-06"
       },
       {
         "id": "kev:CVE-2023-21529",
@@ -786,37 +975,9 @@
           "Exchange Server"
         ],
         "matchedWatchlist": [],
-        "epss": 0.23835,
-        "epssPercentile": 0.96033,
-        "epssDate": "2026-04-27"
-      },
-      {
-        "id": "kev:CVE-2023-36424",
-        "cveId": "CVE-2023-36424",
-        "title": "Microsoft Windows Out-of-Bounds Read Vulnerability",
-        "vendor": "Microsoft",
-        "product": "Windows",
-        "source": "CISA KEV",
-        "sources": [
-          "CISA KEV"
-        ],
-        "severity": "High",
-        "knownExploited": true,
-        "summary": "Microsoft Windows Common Log File System Driver contains an out-of-bounds read vulnerability that could allow a threat actor for privileges escalation",
-        "publishedAt": "2026-04-13",
-        "addedAt": "2026-04-13",
-        "ransomwareUse": "Unknown",
-        "remediation": "Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable.",
-        "link": "https://msrc.microsoft.com/update-guide/en-US/advisory/CVE-2023-36424 ; https://nvd.nist.gov/vuln/detail/CVE-2023-36424",
-        "tags": [
-          "Known exploited",
-          "Microsoft",
-          "Windows"
-        ],
-        "matchedWatchlist": [],
-        "epss": 0.0729,
-        "epssPercentile": 0.91679,
-        "epssDate": "2026-04-27"
+        "epss": 0.29349,
+        "epssPercentile": 0.96626,
+        "epssDate": "2026-05-06"
       },
       {
         "id": "kev:CVE-2020-9715",
@@ -843,8 +1004,8 @@
         ],
         "matchedWatchlist": [],
         "epss": 0.7621,
-        "epssPercentile": 0.98936,
-        "epssDate": "2026-04-27"
+        "epssPercentile": 0.98942,
+        "epssDate": "2026-05-06"
       },
       {
         "id": "kev:CVE-2026-21643",
@@ -871,8 +1032,8 @@
         ],
         "matchedWatchlist": [],
         "epss": 0.43138,
-        "epssPercentile": 0.97504,
-        "epssDate": "2026-04-27"
+        "epssPercentile": 0.97512,
+        "epssDate": "2026-05-06"
       },
       {
         "id": "kev:CVE-2026-34621",
@@ -898,9 +1059,9 @@
           "Acrobat and Reader"
         ],
         "matchedWatchlist": [],
-        "epss": 0.07596,
-        "epssPercentile": 0.91862,
-        "epssDate": "2026-04-27"
+        "epss": 0.09896,
+        "epssPercentile": 0.93036,
+        "epssDate": "2026-05-06"
       },
       {
         "id": "kev:CVE-2026-1340",
@@ -926,154 +1087,14 @@
           "Endpoint Manager Mobile (EPMM)"
         ],
         "matchedWatchlist": [],
-        "epss": 0.66857,
-        "epssPercentile": 0.98561,
-        "epssDate": "2026-04-27"
+        "epss": 0.70832,
+        "epssPercentile": 0.98716,
+        "epssDate": "2026-05-06"
       },
       {
-        "id": "kev:CVE-2026-35616",
-        "cveId": "CVE-2026-35616",
-        "title": "Fortinet FortiClient EMS Improper Access Control Vulnerability",
-        "vendor": "Fortinet",
-        "product": "FortiClient EMS",
-        "source": "CISA KEV",
-        "sources": [
-          "CISA KEV"
-        ],
-        "severity": "High",
-        "knownExploited": true,
-        "summary": "Fortinet FortiClient EMS contains an improper access control vulnerability that may allow an unauthenticated attacker to execute unauthorized code or commands via crafted requests.",
-        "publishedAt": "2026-04-06",
-        "addedAt": "2026-04-06",
-        "ransomwareUse": "Unknown",
-        "remediation": "Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable.",
-        "link": "Please adhere to Fortinet's guidelines to assess exposure and mitigate risks. Check for signs of potential compromise on all internet accessible Fortinet products affected by this vulnerability. Apply any final mitigations provided by the vendor as soon as they become available. For more information please see: https://fortiguard.fortinet.com/psirt/FG-IR-26-099 ; https://nvd.nist.gov/vuln/detail/CVE-2026-35616",
-        "tags": [
-          "Known exploited",
-          "Fortinet",
-          "FortiClient EMS"
-        ],
-        "matchedWatchlist": [],
-        "epss": 0.41371,
-        "epssPercentile": 0.97413,
-        "epssDate": "2026-04-27"
-      },
-      {
-        "id": "kev:CVE-2026-3502",
-        "cveId": "CVE-2026-3502",
-        "title": "TrueConf Client Download of Code Without Integrity Check Vulnerability",
-        "vendor": "TrueConf",
-        "product": "Client",
-        "source": "CISA KEV",
-        "sources": [
-          "CISA KEV"
-        ],
-        "severity": "High",
-        "knownExploited": true,
-        "summary": "TrueConf Client contains a download of code without integrity check vulnerability. An attacker who is able to influence the update delivery path can substitute a tampered update payload. If the payload is executed or installed by the updater, this may result in arbitrary code execution in the context of the updating process or user.",
-        "publishedAt": "2026-04-02",
-        "addedAt": "2026-04-02",
-        "ransomwareUse": "Unknown",
-        "remediation": "Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable.",
-        "link": "https://trueconf.com/blog/update/trueconf-8-5 ; https://trueconf.com/downloads/windows.html ; https://nvd.nist.gov/vuln/detail/CVE-2026-3502",
-        "tags": [
-          "Known exploited",
-          "TrueConf",
-          "Client"
-        ],
-        "matchedWatchlist": [],
-        "epss": 0.02421,
-        "epssPercentile": 0.85175,
-        "epssDate": "2026-04-27"
-      },
-      {
-        "id": "kev:CVE-2026-5281",
-        "cveId": "CVE-2026-5281",
-        "title": "Google Dawn Use-After-Free Vulnerability",
-        "vendor": "Google",
-        "product": "Dawn",
-        "source": "CISA KEV",
-        "sources": [
-          "CISA KEV"
-        ],
-        "severity": "High",
-        "knownExploited": true,
-        "summary": "Google Dawn contains an use-after-free vulnerability that could allow a remote attacker who had compromised the renderer process to execute arbitrary code via a crafted HTML page. This vulnerability could affect multiple Chromium-based products including, but not limited to, Google Chrome, Microsoft Edge, and Opera.",
-        "publishedAt": "2026-04-01",
-        "addedAt": "2026-04-01",
-        "ransomwareUse": "Unknown",
-        "remediation": "Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable.",
-        "link": "This vulnerability affects an open-source component, third-party library, protocol, or proprietary implementation that could be used by different products. For more information, please see: https://chromereleases.googleblog.com/2026/03/stable-channel-update-for-desktop_31.html ; https://nvd.nist.gov/vuln/detail/CVE-2026-5281 ",
-        "tags": [
-          "Known exploited",
-          "Google",
-          "Dawn"
-        ],
-        "matchedWatchlist": [],
-        "epss": 0.00797,
-        "epssPercentile": 0.74076,
-        "epssDate": "2026-04-27"
-      },
-      {
-        "id": "kev:CVE-2026-3055",
-        "cveId": "CVE-2026-3055",
-        "title": "Citrix NetScaler Out-of-Bounds Read Vulnerability",
-        "vendor": "Citrix",
-        "product": "NetScaler",
-        "source": "CISA KEV",
-        "sources": [
-          "CISA KEV"
-        ],
-        "severity": "High",
-        "knownExploited": true,
-        "summary": "Citrix NetScaler ADC (formerly Citrix ADC), NetScaler Gateway (formerly Citrix Gateway) and NetScaler ADC FIPS and NDcPP contain an out-of-bounds reads vulnerability when configured as a SAML IDP leading to memory overread.",
-        "publishedAt": "2026-03-30",
-        "addedAt": "2026-03-30",
-        "ransomwareUse": "Unknown",
-        "remediation": "Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable.",
-        "link": "https://support.citrix.com/support-home/kbsearch/article?articleNumber=CTX696300&articleURL=NetScaler_ADC_and_NetScaler_Gateway_Security_Bulletin_for_CVE_2026_3055_and_CVE_2026_4368 ; https://nvd.nist.gov/vuln/detail/CVE-2026-3055",
-        "tags": [
-          "Known exploited",
-          "Citrix",
-          "NetScaler"
-        ],
-        "matchedWatchlist": [],
-        "epss": 0.45194,
-        "epssPercentile": 0.9761,
-        "epssDate": "2026-04-27"
-      },
-      {
-        "id": "kev:CVE-2025-53521",
-        "cveId": "CVE-2025-53521",
-        "title": "F5 BIG-IP Stack-Based Buffer Overflow Vulnerability",
-        "vendor": "F5",
-        "product": "BIG-IP",
-        "source": "CISA KEV",
-        "sources": [
-          "CISA KEV"
-        ],
-        "severity": "High",
-        "knownExploited": true,
-        "summary": "F5 BIG-IP APM contains a stack-based buffer overflow vulnerability that could allow a threat actor to achieve remote code execution.",
-        "publishedAt": "2026-03-27",
-        "addedAt": "2026-03-27",
-        "ransomwareUse": "Unknown",
-        "remediation": "Apply mitigations per vendor instructions, follow applicable BOD 22-01 guidance for cloud services, or discontinue use of the product if mitigations are unavailable.",
-        "link": "Please adhere to F5’s guidelines to assess exposure and mitigate risks. Check for signs of potential compromise on all internet accessible F5 products affected by this vulnerability. For more information please see: https://my.f5.com/manage/s/article/K000156741 ; https://my.f5.com/manage/s/article/K000160486 ; https://my.f5.com/manage/s/article/K11438344 ; https://nvd.nist.gov/vuln/detail/CVE-2025-53521",
-        "tags": [
-          "Known exploited",
-          "F5",
-          "BIG-IP"
-        ],
-        "matchedWatchlist": [],
-        "epss": 0.07452,
-        "epssPercentile": 0.91776,
-        "epssDate": "2026-04-27"
-      },
-      {
-        "id": "nvd:CVE-2026-40372",
-        "cveId": "CVE-2026-40372",
-        "title": "CVE-2026-40372",
+        "id": "nvd:CVE-2026-42482",
+        "cveId": "CVE-2026-42482",
+        "title": "CVE-2026-42482",
         "vendor": "",
         "product": "",
         "source": "NVD",
@@ -1082,25 +1103,27 @@
         ],
         "severity": "Critical",
         "knownExploited": false,
-        "summary": "Improper verification of cryptographic signature in ASP.NET Core allows an unauthorized attacker to elevate privileges over a network.",
-        "publishedAt": "2026-04-21T20:16:59.133",
-        "addedAt": "2026-04-21T20:16:59.133",
+        "summary": "A stack-based buffer overflow in mangle_to_hex_lower() and mangle_to_hex_upper() in src/rp_cpu.c in hashcat v7.1.2 allows an attacker to cause a denial of service or possibly execute arbitrary code via a crafted rule file, or via the -j or -k rule options used with password candidates of 128 or more characters. The vulnerability is caused by a bounds check that fails to account for the 2x expansion that occurs when password bytes are converted to hexadecimal.",
+        "publishedAt": "2026-05-01T14:16:22.577",
+        "addedAt": "2026-05-01T14:16:22.577",
         "ransomwareUse": "Unknown",
         "remediation": "Review vendor advisory and prioritize remediation according to asset exposure and business impact.",
-        "link": "https://nvd.nist.gov/vuln/detail/CVE-2026-40372",
+        "link": "https://nvd.nist.gov/vuln/detail/CVE-2026-42482",
         "tags": [
           "NVD critical",
-          "secure@microsoft.com"
+          "cve@mitre.org"
         ],
-        "matchedWatchlist": [],
-        "epss": 0.00023,
-        "epssPercentile": 0.06283,
-        "epssDate": "2026-04-27"
+        "matchedWatchlist": [
+          "24"
+        ],
+        "epss": 0.00075,
+        "epssPercentile": 0.22325,
+        "epssDate": "2026-05-06"
       },
       {
-        "id": "nvd:CVE-2026-33518",
-        "cveId": "CVE-2026-33518",
-        "title": "CVE-2026-33518",
+        "id": "nvd:CVE-2026-42483",
+        "cveId": "CVE-2026-42483",
+        "title": "CVE-2026-42483",
         "vendor": "",
         "product": "",
         "source": "NVD",
@@ -1109,25 +1132,27 @@
         ],
         "severity": "Critical",
         "knownExploited": false,
-        "summary": "An incorrect privilege assignment vulnerability exists in Esri Portal for ArcGIS 11.5 in Windows and Linux that allows highly privileged users to create developer credentials that may grant more privileges than expected.",
-        "publishedAt": "2026-04-21T21:16:29.490",
-        "addedAt": "2026-04-21T21:16:29.490",
+        "summary": "A heap-based buffer overflow in the Kerberos hash parser in hashcat v7.1.2 allows an attacker to cause a denial of service or possibly execute arbitrary code via a crafted Kerberos hash file. The issue affects module_hash_decode in multiple Kerberos-related modules because account_info_len is calculated from untrusted delimiter positions without upper-bound validation before memcpy copies the data into a fixed-size account_info buffer.",
+        "publishedAt": "2026-05-01T14:16:22.687",
+        "addedAt": "2026-05-01T14:16:22.687",
         "ransomwareUse": "Unknown",
         "remediation": "Review vendor advisory and prioritize remediation according to asset exposure and business impact.",
-        "link": "https://nvd.nist.gov/vuln/detail/CVE-2026-33518",
+        "link": "https://nvd.nist.gov/vuln/detail/CVE-2026-42483",
         "tags": [
           "NVD critical",
-          "psirt@esri.com"
+          "cve@mitre.org"
         ],
-        "matchedWatchlist": [],
-        "epss": 0.00054,
-        "epssPercentile": 0.16949,
-        "epssDate": "2026-04-27"
+        "matchedWatchlist": [
+          "24"
+        ],
+        "epss": 0.00079,
+        "epssPercentile": 0.23107,
+        "epssDate": "2026-05-06"
       },
       {
-        "id": "nvd:CVE-2026-33519",
-        "cveId": "CVE-2026-33519",
-        "title": "CVE-2026-33519",
+        "id": "nvd:CVE-2026-42484",
+        "cveId": "CVE-2026-42484",
+        "title": "CVE-2026-42484",
         "vendor": "",
         "product": "",
         "source": "NVD",
@@ -1136,25 +1161,27 @@
         ],
         "severity": "Critical",
         "knownExploited": false,
-        "summary": "An incorrect authorization vulnerability exists in Esri Portal for ArcGIS 11.4, 11.5 and 12.0 on Windows, Linux and Kubernetes that did not correctly check permissions assigned to developer credentials.",
-        "publishedAt": "2026-04-21T21:16:29.673",
-        "addedAt": "2026-04-21T21:16:29.673",
+        "summary": "A heap-based buffer overflow in hex_to_binary in the PKZIP hash parser in hashcat v7.1.2 allows an attacker to cause a denial of service or possibly execute arbitrary code via a crafted PKZIP hash file. The issue affects modules 17200, 17210, 17220, 17225, and 17230. When data_type_enum<=1, attacker-controlled hex data from a user-supplied hash string is decoded into a fixed-size buffer without proper input-length validation.",
+        "publishedAt": "2026-05-01T14:16:22.800",
+        "addedAt": "2026-05-01T14:16:22.800",
         "ransomwareUse": "Unknown",
         "remediation": "Review vendor advisory and prioritize remediation according to asset exposure and business impact.",
-        "link": "https://nvd.nist.gov/vuln/detail/CVE-2026-33519",
+        "link": "https://nvd.nist.gov/vuln/detail/CVE-2026-42484",
         "tags": [
           "NVD critical",
-          "psirt@esri.com"
+          "cve@mitre.org"
         ],
-        "matchedWatchlist": [],
-        "epss": 0.00056,
-        "epssPercentile": 0.17393,
-        "epssDate": "2026-04-27"
+        "matchedWatchlist": [
+          "24"
+        ],
+        "epss": 0.00075,
+        "epssPercentile": 0.22325,
+        "epssDate": "2026-05-06"
       },
       {
-        "id": "nvd:CVE-2026-4119",
-        "cveId": "CVE-2026-4119",
-        "title": "CVE-2026-4119",
+        "id": "nvd:CVE-2022-50993",
+        "cveId": "CVE-2022-50993",
+        "title": "CVE-2022-50993",
         "vendor": "",
         "product": "",
         "source": "NVD",
@@ -1163,79 +1190,25 @@
         ],
         "severity": "Critical",
         "knownExploited": false,
-        "summary": "The Create DB Tables plugin for WordPress is vulnerable to authorization bypass in all versions up to and including 1.2.1. The plugin registers admin_post action hooks for creating tables (admin_post_add_table) and deleting tables (admin_post_delete_db_table) without implementing any capability checks via current_user_can() or nonce verification via wp_verify_nonce()/check_admin_referer(). The admin_post hook only requires the user to be logged in, meaning any authenticated user including Subscribers can access these endpoints. The cdbt_delete_db_table() function takes a user-supplied table name from $_POST['db_table'] and executes a DROP TABLE SQL query, allowing any authenticated attacker to delete any database table including critical WordPress core tables such as wp_users or wp_options. The cdbt_create_new_table() function similarly allows creating arbitrary tables. This makes it possible for authenticated attackers, with Subscriber-level access and above, to create arbitrary database tables and delete any existing database table, potentially destroying the entire WordPress installation.",
-        "publishedAt": "2026-04-22T09:16:23.330",
-        "addedAt": "2026-04-22T09:16:23.330",
+        "summary": "Weaver (Fanwei) E-office versions prior to 10.0_20221201 contain an unauthenticated arbitrary file upload vulnerability in the OfficeServer.php endpoint that allows remote attackers to upload malicious files by sending multipart POST requests with arbitrary filenames and disguised content types. Attackers can upload PHP webshells to the Document directory and execute them via HTTP GET requests to achieve remote code execution as the web server user. Exploitation evidence was first observed by the Shadowserver Foundation on 2022-10-10 (UTC).",
+        "publishedAt": "2026-04-30T17:16:24.800",
+        "addedAt": "2026-04-30T17:16:24.800",
         "ransomwareUse": "Unknown",
         "remediation": "Review vendor advisory and prioritize remediation according to asset exposure and business impact.",
-        "link": "https://nvd.nist.gov/vuln/detail/CVE-2026-4119",
-        "tags": [
-          "NVD critical",
-          "security@wordfence.com"
-        ],
-        "matchedWatchlist": [],
-        "epss": 0.00021,
-        "epssPercentile": 0.05797,
-        "epssDate": "2026-04-27"
-      },
-      {
-        "id": "nvd:CVE-2026-6235",
-        "cveId": "CVE-2026-6235",
-        "title": "CVE-2026-6235",
-        "vendor": "",
-        "product": "",
-        "source": "NVD",
-        "sources": [
-          "NVD"
-        ],
-        "severity": "Critical",
-        "knownExploited": false,
-        "summary": "The Sendmachine for WordPress plugin for WordPress is vulnerable to authorization bypass via the 'manage_admin_requests' function in all versions up to, and including, 1.0.20. This is due to the plugin not properly verifying that a user is authorized to perform an action. This makes it possible for unauthenticated attackers to overwrite the plugin's SMTP configuration, which can be leveraged to intercept all outbound emails from the site (including password reset emails).",
-        "publishedAt": "2026-04-22T09:16:26.263",
-        "addedAt": "2026-04-22T09:16:26.263",
-        "ransomwareUse": "Unknown",
-        "remediation": "Review vendor advisory and prioritize remediation according to asset exposure and business impact.",
-        "link": "https://nvd.nist.gov/vuln/detail/CVE-2026-6235",
-        "tags": [
-          "NVD critical",
-          "security@wordfence.com"
-        ],
-        "matchedWatchlist": [],
-        "epss": 0.00025,
-        "epssPercentile": 0.06836,
-        "epssDate": "2026-04-27"
-      },
-      {
-        "id": "nvd:CVE-2018-25270",
-        "cveId": "CVE-2018-25270",
-        "title": "CVE-2018-25270",
-        "vendor": "",
-        "product": "",
-        "source": "NVD",
-        "sources": [
-          "NVD"
-        ],
-        "severity": "Critical",
-        "knownExploited": false,
-        "summary": "ThinkPHP 5.0.23 contains a remote code execution vulnerability that allows unauthenticated attackers to execute arbitrary PHP code by invoking functions through the routing parameter. Attackers can craft requests to the index.php endpoint with malicious function parameters to execute system commands with application privileges.",
-        "publishedAt": "2026-04-22T16:16:47.770",
-        "addedAt": "2026-04-22T16:16:47.770",
-        "ransomwareUse": "Unknown",
-        "remediation": "Review vendor advisory and prioritize remediation according to asset exposure and business impact.",
-        "link": "https://nvd.nist.gov/vuln/detail/CVE-2018-25270",
+        "link": "https://nvd.nist.gov/vuln/detail/CVE-2022-50993",
         "tags": [
           "NVD critical",
           "disclosure@vulncheck.com"
         ],
         "matchedWatchlist": [],
-        "epss": 0.00178,
-        "epssPercentile": 0.39109,
-        "epssDate": "2026-04-27"
+        "epss": 0.00283,
+        "epssPercentile": 0.5158,
+        "epssDate": "2026-05-06"
       },
       {
-        "id": "nvd:CVE-2018-25272",
-        "cveId": "CVE-2018-25272",
-        "title": "CVE-2018-25272",
+        "id": "nvd:CVE-2025-71284",
+        "cveId": "CVE-2025-71284",
+        "title": "CVE-2025-71284",
         "vendor": "",
         "product": "",
         "source": "NVD",
@@ -1244,25 +1217,25 @@
         ],
         "severity": "Critical",
         "knownExploited": false,
-        "summary": "ELBA5 5.8.0 contains a remote code execution vulnerability that allows attackers to obtain database credentials and execute arbitrary commands with SYSTEM level permissions. Attackers can connect to the database using default connector credentials, decrypt the DBA password, and execute commands via the xp_cmdshell stored procedure or add backdoor users to the BEDIENER table.",
-        "publishedAt": "2026-04-22T16:16:48.143",
-        "addedAt": "2026-04-22T16:16:48.143",
+        "summary": "Synway SMG Gateway Management Software contains an OS command injection vulnerability in the RADIUS configuration endpoint at /en/9-2radius.php where the radius_address POST parameter is split and interpolated directly into a sed command without sanitization. An unauthenticated remote attacker can inject arbitrary shell commands by submitting a POST request with crafted radius_address, radius_address2, shared_secret2, source_ip, timeout, or retry parameters along with save=1 and enable_radius=1 to achieve remote code execution. Exploitation evidence was first observed by the Shadowserver Foundation on 2025-07-11 (UTC).",
+        "publishedAt": "2026-04-30T17:16:25.630",
+        "addedAt": "2026-04-30T17:16:25.630",
         "ransomwareUse": "Unknown",
         "remediation": "Review vendor advisory and prioritize remediation according to asset exposure and business impact.",
-        "link": "https://nvd.nist.gov/vuln/detail/CVE-2018-25272",
+        "link": "https://nvd.nist.gov/vuln/detail/CVE-2025-71284",
         "tags": [
           "NVD critical",
           "disclosure@vulncheck.com"
         ],
         "matchedWatchlist": [],
-        "epss": 0.00168,
-        "epssPercentile": 0.37619,
-        "epssDate": "2026-04-27"
+        "epss": 0.01378,
+        "epssPercentile": 0.80362,
+        "epssDate": "2026-05-06"
       },
       {
-        "id": "nvd:CVE-2026-41176",
-        "cveId": "CVE-2026-41176",
-        "title": "CVE-2026-41176",
+        "id": "nvd:CVE-2026-7567",
+        "cveId": "CVE-2026-7567",
+        "title": "CVE-2026-7567",
         "vendor": "",
         "product": "",
         "source": "NVD",
@@ -1271,74 +1244,128 @@
         ],
         "severity": "Critical",
         "knownExploited": false,
-        "summary": "Rclone is a command-line program to sync files and directories to and from different cloud storage providers. The RC endpoint `options/set` is exposed without `AuthRequired: true`, but it can mutate global runtime configuration, including the RC option block itself. Starting in version 1.45.0 and prior to version 1.73.5, an unauthenticated attacker can set `rc.NoAuth=true`, which disables the authorization gate for many RC methods registered with `AuthRequired: true` on reachable RC servers that are started without global HTTP authentication. This can lead to unauthorized access to sensitive administrative functionality, including configuration and operational RC methods. Version 1.73.5 patches the issue.",
-        "publishedAt": "2026-04-23T00:16:45.800",
-        "addedAt": "2026-04-23T00:16:45.800",
+        "summary": "The Temporary Login plugin for WordPress is vulnerable to Authentication Bypass in versions up to and including 1.0.0. This is due to improper input validation in the maybe_login_temporary_user() function, which fails to verify that the 'temp-login-token' GET parameter is a scalar string before processing it. When the parameter is supplied as an array, PHP's empty() check is bypassed and sanitize_key() returns an empty string, which is then passed as the meta_value to get_users(). WordPress ignores an empty meta_value and returns all users matching the meta_key '_temporary_login_token', allowing authentication without a valid token. This makes it possible for unauthenticated attackers to authenticate as any active temporary login user by sending a single crafted GET request.",
+        "publishedAt": "2026-05-01T10:15:58.080",
+        "addedAt": "2026-05-01T10:15:58.080",
         "ransomwareUse": "Unknown",
         "remediation": "Review vendor advisory and prioritize remediation according to asset exposure and business impact.",
-        "link": "https://nvd.nist.gov/vuln/detail/CVE-2026-41176",
-        "tags": [
-          "NVD critical",
-          "security-advisories@github.com"
-        ],
-        "matchedWatchlist": [],
-        "epss": 0.02794,
-        "epssPercentile": 0.86135,
-        "epssDate": "2026-04-27"
-      },
-      {
-        "id": "nvd:CVE-2026-41179",
-        "cveId": "CVE-2026-41179",
-        "title": "CVE-2026-41179",
-        "vendor": "",
-        "product": "",
-        "source": "NVD",
-        "sources": [
-          "NVD"
-        ],
-        "severity": "Critical",
-        "knownExploited": false,
-        "summary": "Rclone is a command-line program to sync files and directories to and from different cloud storage providers. Starting in version 1.48.0 and prior to version 1.73.5, the RC endpoint `operations/fsinfo` is exposed without `AuthRequired: true` and accepts attacker-controlled `fs` input. Because `rc.GetFs(...)` supports inline backend definitions, an unauthenticated attacker can instantiate an attacker-controlled backend on demand. For the WebDAV backend, `bearer_token_command` is executed during backend initialization, making single-request unauthenticated local command execution possible on reachable RC deployments without global HTTP authentication. Version 1.73.5 patches the issue.",
-        "publishedAt": "2026-04-23T00:16:45.947",
-        "addedAt": "2026-04-23T00:16:45.947",
-        "ransomwareUse": "Unknown",
-        "remediation": "Review vendor advisory and prioritize remediation according to asset exposure and business impact.",
-        "link": "https://nvd.nist.gov/vuln/detail/CVE-2026-41179",
-        "tags": [
-          "NVD critical",
-          "security-advisories@github.com"
-        ],
-        "matchedWatchlist": [],
-        "epss": 0.05976,
-        "epssPercentile": 0.90688,
-        "epssDate": "2026-04-27"
-      },
-      {
-        "id": "nvd:CVE-2026-3844",
-        "cveId": "CVE-2026-3844",
-        "title": "CVE-2026-3844",
-        "vendor": "",
-        "product": "",
-        "source": "NVD",
-        "sources": [
-          "NVD"
-        ],
-        "severity": "Critical",
-        "knownExploited": false,
-        "summary": "The Breeze Cache plugin for WordPress is vulnerable to arbitrary file uploads due to missing file type validation in the 'fetch_gravatar_from_remote' function in all versions up to, and including, 2.4.4. This makes it possible for unauthenticated attackers to upload arbitrary files on the affected site's server which may make remote code execution possible. The vulnerability can only be exploited if \"Host Files Locally - Gravatars\" is enabled, which is disabled by default.",
-        "publishedAt": "2026-04-23T03:16:17.527",
-        "addedAt": "2026-04-23T03:16:17.527",
-        "ransomwareUse": "Unknown",
-        "remediation": "Review vendor advisory and prioritize remediation according to asset exposure and business impact.",
-        "link": "https://nvd.nist.gov/vuln/detail/CVE-2026-3844",
+        "link": "https://nvd.nist.gov/vuln/detail/CVE-2026-7567",
         "tags": [
           "NVD critical",
           "security@wordfence.com"
         ],
         "matchedWatchlist": [],
-        "epss": 0.00059,
-        "epssPercentile": 0.18463,
-        "epssDate": "2026-04-27"
+        "epss": 0.00066,
+        "epssPercentile": 0.20184,
+        "epssDate": "2026-05-06"
+      },
+      {
+        "id": "nvd:CVE-2026-4882",
+        "cveId": "CVE-2026-4882",
+        "title": "CVE-2026-4882",
+        "vendor": "",
+        "product": "",
+        "source": "NVD",
+        "sources": [
+          "NVD"
+        ],
+        "severity": "Critical",
+        "knownExploited": false,
+        "summary": "The User Registration Advanced Fields plugin for WordPress is vulnerable to arbitrary file uploads due to missing file type validation in the 'URAF_AJAX::method_upload' function in all versions up to, and including, 1.6.20. This makes it possible for unauthenticated attackers to upload arbitrary files on the affected site's server which may make remote code execution possible. Note: The vulnerability can only be exploited if a \"Profile Picture\" field is added to the form.",
+        "publishedAt": "2026-05-02T05:16:00.933",
+        "addedAt": "2026-05-02T05:16:00.933",
+        "ransomwareUse": "Unknown",
+        "remediation": "Review vendor advisory and prioritize remediation according to asset exposure and business impact.",
+        "link": "https://nvd.nist.gov/vuln/detail/CVE-2026-4882",
+        "tags": [
+          "NVD critical",
+          "security@wordfence.com"
+        ],
+        "matchedWatchlist": [],
+        "epss": 0.00064,
+        "epssPercentile": 0.1964,
+        "epssDate": "2026-05-06"
+      },
+      {
+        "id": "nvd:CVE-2026-7458",
+        "cveId": "CVE-2026-7458",
+        "title": "CVE-2026-7458",
+        "vendor": "",
+        "product": "",
+        "source": "NVD",
+        "sources": [
+          "NVD"
+        ],
+        "severity": "Critical",
+        "knownExploited": false,
+        "summary": "The User Verification by PickPlugins plugin for WordPress is vulnerable to authentication bypass in all versions up to, and including, 2.0.46. This is due to the use of a loose PHP comparison operator to validate OTP codes in the \"user_verification_form_wrap_process_otpLogin\" function. This makes it possible for unauthenticated attackers to log in as any user with a verified email address, such as an administrator, by submitting a \"true\" OTP value.",
+        "publishedAt": "2026-05-02T05:16:01.420",
+        "addedAt": "2026-05-02T05:16:01.420",
+        "ransomwareUse": "Unknown",
+        "remediation": "Review vendor advisory and prioritize remediation according to asset exposure and business impact.",
+        "link": "https://nvd.nist.gov/vuln/detail/CVE-2026-7458",
+        "tags": [
+          "NVD critical",
+          "security@wordfence.com"
+        ],
+        "matchedWatchlist": [],
+        "epss": 0.00065,
+        "epssPercentile": 0.19865,
+        "epssDate": "2026-05-06"
+      },
+      {
+        "id": "nvd:CVE-2025-14543",
+        "cveId": "CVE-2025-14543",
+        "title": "CVE-2025-14543",
+        "vendor": "",
+        "product": "",
+        "source": "NVD",
+        "sources": [
+          "NVD"
+        ],
+        "severity": "High",
+        "knownExploited": false,
+        "summary": "Improper Restriction of XML External Entity Reference vulnerability in Connext Professional (Core Libraries) allows Serialized Data External Linking.This issue affects Connext Professional: from 7.4.0 before 7.7.0, from 7.0.0 before 7.3.1.1, from 6.1.0 before 6.1.*, from 6.0.0 before 6.0.*, from 5.3.0 before 5.3.*, from 4.3x before 5.2.*.",
+        "publishedAt": "2026-04-30T16:16:40.420",
+        "addedAt": "2026-04-30T16:16:40.420",
+        "ransomwareUse": "Unknown",
+        "remediation": "Review vendor advisory and prioritize remediation according to asset exposure and business impact.",
+        "link": "https://nvd.nist.gov/vuln/detail/CVE-2025-14543",
+        "tags": [
+          "NVD critical",
+          "3f572a00-62e2-4423-959a-7ea25eff1638"
+        ],
+        "matchedWatchlist": [],
+        "epss": 0.00031,
+        "epssPercentile": 0.08769,
+        "epssDate": "2026-05-06"
+      },
+      {
+        "id": "nvd:CVE-2026-33845",
+        "cveId": "CVE-2026-33845",
+        "title": "CVE-2026-33845",
+        "vendor": "",
+        "product": "",
+        "source": "NVD",
+        "sources": [
+          "NVD"
+        ],
+        "severity": "High",
+        "knownExploited": false,
+        "summary": "A flaw in GnuTLS DTLS handshake parsing allows malformed fragments with zero length and non-zero offset, leading to an integer underflow during reassembly and resulting in an out-of-bounds read. This issue is remotely exploitable and may cause information disclosure or denial of service.",
+        "publishedAt": "2026-04-30T18:16:28.003",
+        "addedAt": "2026-04-30T18:16:28.003",
+        "ransomwareUse": "Unknown",
+        "remediation": "Review vendor advisory and prioritize remediation according to asset exposure and business impact.",
+        "link": "https://nvd.nist.gov/vuln/detail/CVE-2026-33845",
+        "tags": [
+          "NVD critical",
+          "secalert@redhat.com"
+        ],
+        "matchedWatchlist": [],
+        "epss": 0.00046,
+        "epssPercentile": 0.13978,
+        "epssDate": "2026-05-06"
       }
     ],
     "sources": [
@@ -1347,39 +1374,61 @@
         "label": "CISA KEV",
         "status": "ready",
         "detail": "30 known exploited vulnerabilities ingested.",
-        "lastUpdatedAt": "2026-04-28T07:33:18.967Z"
+        "lastUpdatedAt": "2026-05-07T09:18:03.593Z"
       },
       {
         "key": "nvd-critical",
         "label": "NVD Critical CVEs",
         "status": "ready",
         "detail": "20 critical CVEs published in the last 7 days ingested.",
-        "lastUpdatedAt": "2026-04-28T07:33:18.967Z"
+        "lastUpdatedAt": "2026-05-07T09:18:03.593Z"
       },
       {
         "key": "first-epss",
         "label": "FIRST EPSS",
         "status": "ready",
-        "detail": "40 CVE records enriched with exploit prediction scores.",
-        "lastUpdatedAt": "2026-04-28T07:33:18.967Z"
+        "detail": "39 CVE records enriched with exploit prediction scores.",
+        "lastUpdatedAt": "2026-05-07T09:18:03.593Z"
       },
       {
         "key": "onionclaw-zero-day",
-        "label": "OnionClaw Zero-Day Watch",
-        "status": "error",
-        "detail": "Tor SOCKS port 127.0.0.1:9050 is not reachable",
-        "lastUpdatedAt": null
+        "label": "Dark Web Signal Watch",
+        "status": "ready",
+        "detail": "8 dark-web brokerage signals collected.",
+        "lastUpdatedAt": "2026-05-07T09:18:03.593Z"
       }
     ],
     "summary": {
       "total": 40,
       "knownExploited": 30,
-      "critical": 10,
-      "high": 30,
-      "watchlistMatches": 0
+      "critical": 8,
+      "high": 32,
+      "watchlistMatches": 9
     },
-    "lastUpdatedAt": "2026-04-28T07:33:18.967Z",
-    "lastAttemptedAt": "2026-04-28T07:33:18.967Z",
+    "lastUpdatedAt": "2026-05-07T09:18:03.593Z",
+    "lastAttemptedAt": "2026-05-07T09:18:03.593Z",
+    "lastError": null
+  },
+  "credentialSurveillance": {
+    "watchlist": [],
+    "items": [],
+    "sources": [
+      {
+        "key": "dark-web-credential-watch",
+        "label": "Credential Surveillance",
+        "status": "idle",
+        "detail": "Add monitored terms to begin.",
+        "lastUpdatedAt": null
+      }
+    ],
+    "summary": {
+      "total": 0,
+      "trackedTerms": 0,
+      "matchedTerms": 0,
+      "highSeverity": 0
+    },
+    "lastUpdatedAt": null,
+    "lastAttemptedAt": null,
     "lastError": null
   },
   "auth": {

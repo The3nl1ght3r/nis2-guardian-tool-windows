@@ -14,6 +14,9 @@
     "dev": "vite",
     "desktop": "electron .",
     "build:linux-app": "npm run build && electron-builder --linux AppImage deb",
+    "install-menu": "node scripts/install-desktop-entry.mjs install",
+    "remove-menu": "node scripts/install-desktop-entry.mjs remove",
+    "build:linux-menu": "npm run build:linux-app && npm run install-menu",
     "postinstall": "node scripts/install-runtime-deps.mjs",
     "check-runtime": "node scripts/install-runtime-deps.mjs --check-only",
     "setup-runtime": "node scripts/install-runtime-deps.mjs",
@@ -47,8 +50,11 @@
   "build": {
     "appId": "com.ainoesis.nis2guardian",
     "productName": "NIS2 Guardian",
+    "directories": {
+      "output": "dist-local"
+    },
     "files": [
-      "dist-build/**/*",
+      "dist-build-local/**/*",
       "electron/**/*",
       "runtime/**/*",
       "scripts/**/*",
@@ -61,7 +67,7 @@
         "deb"
       ],
       "category": "Network",
-      "icon": "build/icons"
+      "icon": "public/nis2-guardian-icon.png"
     },
     "deb": {
       "maintainer": "AINOESIS <support@ainoesis.com>",

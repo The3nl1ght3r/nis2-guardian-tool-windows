@@ -1,9 +1,9 @@
 :root {
-  font-family: 'Inter', 'Segoe UI', sans-serif;
+  font-family: 'IBM Plex Mono', 'Segoe UI', monospace;
   line-height: 1.5;
   font-weight: 400;
-  color: #dbe8ff;
-  background: #040914;
+  color: #efe9dc;
+  background: #0c0c0a;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -24,10 +24,9 @@ body,
 body {
   margin: 0;
   background:
-    radial-gradient(circle at 12% 16%, rgba(46, 241, 255, 0.14), transparent 20%),
-    radial-gradient(circle at 86% 20%, rgba(99, 93, 255, 0.16), transparent 24%),
-    radial-gradient(circle at 50% 84%, rgba(33, 108, 255, 0.12), transparent 30%),
-    linear-gradient(180deg, #030813 0%, #06111d 46%, #040914 100%);
+    radial-gradient(circle at 14% 18%, rgba(70, 168, 255, 0.14), transparent 22%),
+    radial-gradient(circle at 82% 12%, rgba(41, 116, 223, 0.12), transparent 18%),
+    linear-gradient(180deg, #0c0c0a 0%, #10100d 46%, #090907 100%);
 }
 
 body::before {
@@ -36,10 +35,24 @@ body::before {
   inset: 0;
   pointer-events: none;
   background-image:
-    linear-gradient(rgba(85, 140, 255, 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(85, 140, 255, 0.05) 1px, transparent 1px);
-  background-size: 34px 34px;
-  mask-image: radial-gradient(circle at center, black 30%, transparent 85%);
+    linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0, rgba(255, 255, 255, 0.03) 1px, transparent 1px, transparent 4px);
+  background-size: 48px 48px, 48px 48px, 100% 4px;
+  opacity: 0.8;
+}
+
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 100%),
+    radial-gradient(circle at 70% 60%, rgba(255, 255, 255, 0.02) 0 1px, transparent 1px 100%);
+  background-size: 14px 14px, 18px 18px;
+  mix-blend-mode: soft-light;
+  opacity: 0.28;
 }
 
 button,

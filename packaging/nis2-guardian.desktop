@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=NIS2 Guardian
+Comment=NIS2 Guardian local desktop runtime
+Exec=/opt/nis2-guardian/NIS2-Guardian.AppImage
+Icon=/opt/nis2-guardian/nis2-guardian-icon.png
+Terminal=false
+Type=Application
+Categories=Network;
+StartupWMClass=NIS2 Guardian

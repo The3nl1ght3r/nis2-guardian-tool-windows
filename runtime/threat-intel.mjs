@@ -7,7 +7,7 @@ const DEFAULT_THREAT_INTEL = {
     { key: 'cisa-kev', label: 'CISA KEV', status: 'idle', detail: 'Not refreshed yet.', lastUpdatedAt: null },
     { key: 'nvd-critical', label: 'NVD Critical CVEs', status: 'idle', detail: 'Not refreshed yet.', lastUpdatedAt: null },
     { key: 'first-epss', label: 'FIRST EPSS', status: 'idle', detail: 'Waiting for CVE enrichment.', lastUpdatedAt: null },
-    { key: 'onionclaw-zero-day', label: 'OnionClaw Zero-Day Watch', status: 'idle', detail: 'Not refreshed yet.', lastUpdatedAt: null },
+    { key: 'onionclaw-zero-day', label: 'Dark Web Signal Watch', status: 'idle', detail: 'Not refreshed yet.', lastUpdatedAt: null },
   ],
   summary: {
     total: 0,
@@ -297,11 +297,11 @@ export async function refreshThreatIntel(currentState) {
     const onionItems = onionClawResult.status === 'fulfilled' ? onionClawResult.value.items : []
     sources = replaceSourceStatus(sources, {
       key: 'onionclaw-zero-day',
-      label: 'OnionClaw Zero-Day Watch',
+      label: 'Dark Web Signal Watch',
       status: onionClawResult.status === 'fulfilled' ? 'ready' : 'error',
       detail: onionClawResult.status === 'fulfilled'
-        ? `${onionItems.length} zero-day brokerage signals collected through OnionClaw.`
-        : (onionClawResult.reason instanceof Error ? onionClawResult.reason.message : 'Unable to refresh OnionClaw zero-day watch.'),
+        ? `${onionItems.length} dark-web brokerage signals collected.`
+        : 'Dark-web signal watch unavailable right now.',
       lastUpdatedAt: onionClawResult.status === 'fulfilled' ? attemptedAt : null,
     })
 

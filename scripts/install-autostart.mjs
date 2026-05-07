@@ -18,6 +18,9 @@ const serviceExecArgs = isPackagedElectron
 const packagedRuntimeHome = process.platform === 'linux'
   ? path.join(os.homedir(), '.config', 'nis2-guardian', 'guardian-runtime')
   : rootDir
+const preferredDistDir = path.join(rootDir, 'dist-build-codex')
+const fallbackDistDir = path.join(rootDir, 'dist-build-local')
+const serviceDistDir = process.env.NIS2_GUARDIAN_DIST_DIR || preferredDistDir || fallbackDistDir
 
 function runtimeHomeDir() {
   if (process.env.NIS2_GUARDIAN_HOME) {
@@ -36,10 +39,6 @@ function runtimePath() {
     path.join(os.homedir(), 'bin'),
     process.env.PATH ?? '',
   ].join(path.delimiter)
-}
-
-function systemdQuote(value) {
-  return `"${String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`
 }
 
 function run(command, args, elevated = false) {
@@ -64,14 +63,15 @@ After=network.target
 
 [Service]
 Type=simple
-WorkingDirectory=${systemdQuote(serviceWorkingDir)}
-ExecStart=${serviceExecArgs.map(systemdQuote).join(' ')}
+WorkingDirectory=${serviceWorkingDir}
+ExecStart=${serviceExecArgs.join(' ')}
 Restart=always
 RestartSec=5
 Environment=NIS2_GUARDIAN_PORT=8787
-Environment=${systemdQuote(`NIS2_GUARDIAN_HOME=${runtimeHomeDir()}`)}
-Environment=${systemdQuote(`PATH=${runtimePath()}`)}
-EnvironmentFile=-${systemdQuote(path.join(os.homedir(), '.config', 'nis2-guardian', 'auth.env'))}
+Environment=NIS2_GUARDIAN_DIST_DIR=${serviceDistDir}
+Environment=NIS2_GUARDIAN_HOME=${runtimeHomeDir()}
+Environment=PATH=${runtimePath()}
+EnvironmentFile=-${path.join(os.homedir(), '.config', 'nis2-guardian', 'auth.env')}
 
 [Install]
 WantedBy=multi-user.target
