@@ -3,7 +3,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
 import { access, mkdir, writeFile } from 'node:fs/promises'
-import { resolveBundledCommand, runtimePathValue } from '../scripts/runtime-paths.mjs'
+import { runtimeToolsDirCandidates, resolveBundledCommand, runtimePathValue } from '../scripts/runtime-paths.mjs'
 
 const torHost = process.env.TOR_SOCKS_HOST || '127.0.0.1'
 const torSocksPort = Number(process.env.TOR_SOCKS_PORT || 9050)
@@ -76,11 +76,27 @@ async function ensureTorBinary() {
   return 'tor'
 }
 
+async function resolveBundledGeoIpFiles() {
+  for (const dir of runtimeToolsDirCandidates()) {
+    const geoip = path.join(dir, 'share', 'tor', 'geoip')
+    const geoip6 = path.join(dir, 'share', 'tor', 'geoip6')
+    try {
+      await access(geoip)
+      await access(geoip6)
+      return { geoip, geoip6 }
+    } catch {
+      // try next candidate
+    }
+  }
+  return null
+}
+
 async function spawnManagedTor(homeDir) {
   const baseDir = path.join(runtimeHome(homeDir), 'tor')
   const dataDir = path.join(baseDir, 'data')
   const logFile = path.join(baseDir, 'tor.log')
   const torrcPath = path.join(baseDir, 'torrc')
+  const bundledGeoIp = await resolveBundledGeoIpFiles()
 
   await mkdir(dataDir, { recursive: true })
   await writeFile(
@@ -93,7 +109,14 @@ async function spawnManagedTor(homeDir) {
       `Log notice file ${logFile}`,
       'AvoidDiskWrites 1',
       'ClientOnly 1',
-    ].join('\n') + '\n',
+    ].concat(
+      bundledGeoIp
+        ? [
+            `GeoIPFile ${bundledGeoIp.geoip}`,
+            `GeoIPv6File ${bundledGeoIp.geoip6}`,
+          ]
+        : [],
+    ).join('\n') + '\n',
     'utf8',
   )
 

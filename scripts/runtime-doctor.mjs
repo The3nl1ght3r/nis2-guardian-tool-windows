@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import path from 'node:path'
-import { access } from 'node:fs/promises'
+import { access, readdir } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import {
   commandExists,
@@ -36,21 +36,59 @@ async function resolveOnionClawDir() {
   return null
 }
 
+async function fileExists(filePath) {
+  try {
+    await access(filePath)
+    return true
+  } catch {
+    return false
+  }
+}
+
+async function findBundledNucleiArchive() {
+  for (const dir of runtimeToolsDirCandidates().map((candidate) => path.join(candidate, 'assets'))) {
+    try {
+      const files = await readdir(dir)
+      const match = files.find((file) => /^nuclei_.*\.zip$/i.test(file) || file === 'nuclei.zip')
+      if (match) {
+        return path.join(dir, match)
+      }
+    } catch {
+      // try next candidate
+    }
+  }
+  return null
+}
+
 async function main() {
+  const bundledNucleiArchive = await findBundledNucleiArchive()
   const toolResults = checks.map((check) => {
     const bundledPath = resolveBundledCommand(check.key)
-    const available = bundledPath ? true : commandExists(check.key)
+    const available = bundledPath
+      ? true
+      : check.key === 'nuclei' && bundledNucleiArchive
+        ? true
+        : commandExists(check.key)
     return {
       tool: check.key,
       required: check.required,
       available,
-      bundled: Boolean(bundledPath),
-      resolvedPath: bundledPath || null,
+      bundled: Boolean(bundledPath) || (check.key === 'nuclei' && Boolean(bundledNucleiArchive)),
+      resolvedPath: bundledPath || (check.key === 'nuclei' ? bundledNucleiArchive : null),
       description: check.description,
     }
   })
 
   const onionClawDir = await resolveOnionClawDir()
+  const onionClawVendorReady = onionClawDir
+    ? await fileExists(path.join(onionClawDir, 'vendor', 'requests', '__init__.py'))
+    : false
+  const torGeoIpReady = (await Promise.all(
+    runtimeToolsDirCandidates().map(async (dir) => (
+      await fileExists(path.join(dir, 'share', 'tor', 'geoip'))
+        && await fileExists(path.join(dir, 'share', 'tor', 'geoip6'))
+    )),
+  )).some(Boolean)
   const missingRequired = toolResults.filter((item) => item.required && !item.available).map((item) => item.tool)
 
   const payload = {
@@ -59,8 +97,14 @@ async function main() {
     runtimeToolsDirs: runtimeToolsDirCandidates(),
     runtimePath: runtimePathValue(),
     onionClawDir,
+    onionClawVendorReady,
+    torGeoIpReady,
     checks: toolResults,
-    missingRequired: onionClawDir ? missingRequired : [...missingRequired, 'onionclaw'],
+    missingRequired: [
+      ...(onionClawDir ? [] : ['onionclaw']),
+      ...(onionClawVendorReady ? [] : ['onionclaw-python-deps']),
+      ...missingRequired,
+    ],
     notes: [
       'Core scans require nmap, curl, openssl, nuclei, and nikto.',
       'Credential surveillance requires Tor, python3, and the OnionClaw helper scripts.',

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { spawnSync } from 'node:child_process'
-import { chmod, mkdir, mkdtemp, readdir, rename, rm, writeFile } from 'node:fs/promises'
+import { access, chmod, copyFile, mkdir, mkdtemp, readdir, rename, rm, writeFile } from 'node:fs/promises'
+import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { bumpPatch, readVersionState, writeVersionState } from './versioning.mjs'
@@ -227,9 +228,85 @@ function nucleiAssetName(versionTag) {
   return `nuclei_${versionTag.replace(/^v/, '')}_${platform}_${arch}.zip`
 }
 
+function bundledNucleiArchiveCandidates(assetName) {
+  const assetsDirs = runtimeToolsDirCandidates().map((dir) => path.join(dir, 'assets'))
+  return [
+    ...assetsDirs.map((dir) => path.join(dir, assetName)),
+    ...assetsDirs.map((dir) => path.join(dir, 'nuclei.zip')),
+  ]
+}
+
+async function firstExistingPath(paths) {
+  for (const candidate of paths) {
+    try {
+      await access(candidate)
+      return candidate
+    } catch {
+      // try next candidate
+    }
+  }
+  return null
+}
+
+async function findBundledNucleiArchive() {
+  for (const dir of runtimeToolsDirCandidates().map((candidate) => path.join(candidate, 'assets'))) {
+    try {
+      const entries = await readdir(dir)
+      const match = entries
+        .filter((entry) => /^nuclei_.*\.(zip)$/i.test(entry) || entry === 'nuclei.zip')
+        .sort()
+        .at(-1)
+      if (match) {
+        return path.join(dir, match)
+      }
+    } catch {
+      // ignore missing assets directories
+    }
+  }
+  return null
+}
+
+async function extractNucleiArchive(zipPath) {
+  await mkdir(projectBinDir(), { recursive: true })
+  const tempDir = await mkdtemp(path.join(os.tmpdir(), 'nis2-guardian-nuclei-'))
+  const unzipResult = spawnSync('unzip', ['-o', zipPath, '-d', tempDir], {
+    stdio: 'inherit',
+    env: { ...process.env, PATH: runtimePathValue() },
+  })
+  if (unzipResult.status !== 0) {
+    await rm(tempDir, { recursive: true, force: true })
+    return false
+  }
+
+  const extractedFiles = await readdir(tempDir)
+  if (!extractedFiles.includes('nuclei')) {
+    await rm(tempDir, { recursive: true, force: true })
+    return false
+  }
+
+  const targetPath = path.join(projectBinDir(), 'nuclei')
+  try {
+    await rename(path.join(tempDir, 'nuclei'), targetPath)
+  } catch (error) {
+    if (!error || error.code !== 'EXDEV') {
+      await rm(tempDir, { recursive: true, force: true })
+      throw error
+    }
+    await copyFile(path.join(tempDir, 'nuclei'), targetPath)
+  }
+  await chmod(targetPath, 0o755)
+  await rm(tempDir, { recursive: true, force: true })
+  return true
+}
+
 async function installLocalNuclei() {
   if (process.platform !== 'linux' && process.platform !== 'darwin') {
     return false
+  }
+
+  const genericBundledArchive = await findBundledNucleiArchive()
+  if (genericBundledArchive) {
+    return extractNucleiArchive(genericBundledArchive)
   }
 
   const releaseResponse = await fetch('https://api.github.com/repos/projectdiscovery/nuclei/releases/latest', {
@@ -250,8 +327,13 @@ async function installLocalNuclei() {
     return false
   }
 
+  const bundledArchive = await firstExistingPath(bundledNucleiArchiveCandidates(asset.name))
+  if (bundledArchive) {
+    return extractNucleiArchive(bundledArchive)
+  }
+
   await mkdir(projectBinDir(), { recursive: true })
-  await mkdir(runtimeToolsDirCandidates()[0] || path.join(projectRootDir(), 'runtime-tools'), { recursive: true })
+  await mkdir(path.join(runtimeToolsDirCandidates()[0] || path.join(projectRootDir(), 'runtime-tools'), 'assets'), { recursive: true })
   const tempDir = await mkdtemp(path.join(os.tmpdir(), 'nis2-guardian-nuclei-'))
   const zipPath = path.join(tempDir, asset.name)
   const zipResponse = await fetch(asset.browser_download_url, {
@@ -264,26 +346,11 @@ async function installLocalNuclei() {
 
   const buffer = Buffer.from(await zipResponse.arrayBuffer())
   await writeFile(zipPath, buffer)
-  const unzipResult = spawnSync('unzip', ['-o', zipPath, '-d', tempDir], {
-    stdio: 'inherit',
-    env: { ...process.env, PATH: runtimePathValue() },
-  })
-  if (unzipResult.status !== 0) {
-    await rm(tempDir, { recursive: true, force: true })
-    return false
-  }
-
-  const extractedFiles = await readdir(tempDir)
-  if (!extractedFiles.includes('nuclei')) {
-    await rm(tempDir, { recursive: true, force: true })
-    return false
-  }
-
-  const targetPath = path.join(projectBinDir(), 'nuclei')
-  await rename(path.join(tempDir, 'nuclei'), targetPath)
-  await chmod(targetPath, 0o755)
+  const bundledAssetPath = path.join(runtimeToolsDirCandidates()[0] || path.join(projectRootDir(), 'runtime-tools'), 'assets', asset.name)
+  await copyFile(zipPath, bundledAssetPath)
+  const extracted = await extractNucleiArchive(zipPath)
   await rm(tempDir, { recursive: true, force: true })
-  return true
+  return extracted
 }
 
 export async function ensureRuntimeDependencies(options = {}) {
@@ -292,7 +359,7 @@ export async function ensureRuntimeDependencies(options = {}) {
   const effectiveJsonMode = options.jsonMode ?? jsonMode
   const versionState = await readVersionState()
   const beforeVersions = readToolVersions()
-  const missingBefore = findMissingTools()
+  let missingBefore = findMissingTools()
   const isRoot = typeof process.getuid === 'function' && process.getuid() === 0
 
   if (effectiveCheckOnly) {
@@ -310,6 +377,11 @@ export async function ensureRuntimeDependencies(options = {}) {
       output({ ok: false, message: `Missing runtime tools: ${missing.join(', ')}`, missing }, true)
     }
     return { ok: false, missing, version: versionState.currentVersion }
+  }
+
+  if (missingBefore.includes('nuclei')) {
+    await installLocalNuclei().catch(() => false)
+    missingBefore = findMissingTools()
   }
 
   const managers = detectManagers()

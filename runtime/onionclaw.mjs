@@ -63,6 +63,7 @@ async function ensureScript(scriptName) {
 async function runOnionClaw(scriptName, args = []) {
   const { scriptPath, onionClawDir } = await ensureScript(scriptName)
   const pythonExec = resolveBundledCommand('python3') || resolveBundledCommand('python') || 'python3'
+  const vendorDir = path.join(onionClawDir, 'vendor')
   try {
     const { stdout, stderr } = await execFileAsync(pythonExec, [scriptPath, ...args], {
       cwd: onionClawDir,
@@ -71,6 +72,7 @@ async function runOnionClaw(scriptName, args = []) {
       env: {
         ...process.env,
         PATH: runtimePathValue(),
+        PYTHONPATH: [vendorDir, process.env.PYTHONPATH || ''].filter(Boolean).join(path.delimiter),
       },
     })
     return parseOnionClawJson(`${stdout || ''}${stderr || ''}`.trim(), scriptName)

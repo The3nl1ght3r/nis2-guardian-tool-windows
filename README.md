@@ -45,12 +45,14 @@ Use only on systems and networks you are authorized to assess.
 For a self-contained packaged app, place portable/bundled runtime assets under `runtime-tools/` before building:
 
 - `runtime-tools/bin/tor`
-- `runtime-tools/bin/nuclei`
+- `runtime-tools/assets/nuclei_<version>_linux_amd64.zip`
 - `runtime-tools/onionclaw/check_tor.py`
 - `runtime-tools/onionclaw/search.py`
 - `runtime-tools/onionclaw/fetch.py`
+- `runtime-tools/onionclaw/sicry.py`
+- `runtime-tools/onionclaw/vendor/`
 
-Packaged Electron builds prefer those bundled assets first. On Debian-based installs, the generated `.deb` also declares system dependencies for `tor`, `python3`, `curl`, `nmap`, `openssl`, `nikto`, and `unzip`.
+Packaged Electron builds prefer those bundled assets first. `nuclei` is shipped as a bundled release zip and extracted into the writable runtime home on first use to stay below GitHub's per-file size limit. On Debian-based installs, the generated `.deb` also declares system dependencies for `tor`, `python3`, `curl`, `nmap`, `openssl`, `nikto`, and `unzip`.
 
 ## Development
 
